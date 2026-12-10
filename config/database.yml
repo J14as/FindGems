@@ -87,18 +87,34 @@ test:
 production:
   primary: &primary_production
     <<: *default
+    <% if ENV["DATABASE_URL"].present? %>
+    url: <%= ENV["DATABASE_URL"] %>
+    <% else %>
     database: find_gems_production
     username: find_gems
     password: <%= ENV["FIND_GEMS_DATABASE_PASSWORD"] %>
+    <% end %>
   cache:
     <<: *primary_production
+    <% if ENV["DATABASE_URL"].present? || ENV["CACHE_DATABASE_URL"].present? %>
+    url: <%= ENV["CACHE_DATABASE_URL"].presence || ENV["DATABASE_URL"] %>
+    <% else %>
     database: find_gems_production_cache
+    <% end %>
     migrations_paths: db/cache_migrate
   queue:
     <<: *primary_production
+    <% if ENV["DATABASE_URL"].present? || ENV["QUEUE_DATABASE_URL"].present? %>
+    url: <%= ENV["QUEUE_DATABASE_URL"].presence || ENV["DATABASE_URL"] %>
+    <% else %>
     database: find_gems_production_queue
+    <% end %>
     migrations_paths: db/queue_migrate
   cable:
     <<: *primary_production
+    <% if ENV["DATABASE_URL"].present? || ENV["CABLE_DATABASE_URL"].present? %>
+    url: <%= ENV["CABLE_DATABASE_URL"].presence || ENV["DATABASE_URL"] %>
+    <% else %>
     database: find_gems_production_cable
+    <% end %>
     migrations_paths: db/cable_migrate

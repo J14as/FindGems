@@ -1,0 +1,4 @@
+# Ensure Unix LF line endings for Linux Docker containers and Rails binstubs
+* text=auto eol=lf
+*.png binary
+*.ico binary
