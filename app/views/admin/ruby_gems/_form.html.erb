@@ -1,0 +1,213 @@
+<%= form_with model: [ :admin, ruby_gem ],
+              url: ruby_gem.persisted? ? admin_ruby_gem_path(ruby_gem) : admin_ruby_gems_path,
+              data: {
+                controller: "rubygems-fetch",
+                rubygems_fetch_url_value: fetch_rubygems_info_admin_ruby_gems_path
+              },
+              class: "space-y-6" do |f| %>
+  <% if ruby_gem.errors.any? %>
+    <div class="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
+      <div class="font-bold mb-1"><%= pluralize(ruby_gem.errors.count, "error") %> prevented saving this gem:</div>
+      <ul class="list-disc pl-5 space-y-0.5">
+        <% ruby_gem.errors.full_messages.each do |msg| %>
+          <li><%= msg %></li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+
+  <!-- Identity + RubyGems Fetch -->
+  <div class="clay-surface rounded-3xl p-6 space-y-5">
+    <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+      <h2 class="text-base font-bold text-slate-900">Gem Identity &amp; RubyGems.org Sync</h2>
+      <span class="text-xs text-slate-500">Auto-fills version, downloads &amp; URLs</span>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+      <div>
+        <%= f.label :name, "Gem Name (exact RubyGems.org name)", class: "block text-xs font-semibold text-slate-700 mb-1.5" %>
+        <div class="flex gap-2">
+          <%= f.text_field :name,
+                           placeholder: "e.g., bullet",
+                           data: { rubygems_fetch_target: "name" },
+                           class: "flex-1 rounded-2xl border border-slate-300 bg-white px-3.5 py-2 font-mono text-sm text-slate-900 focus:border-[#CC342D] focus:outline-none focus:ring-3 focus:ring-rose-500/10" %>
+          <button type="button"
+                  data-action="rubygems-fetch#fetchInfo"
+                  class="clay-btn-dark shrink-0 px-4 py-2 rounded-2xl text-xs font-bold cursor-pointer">
+            Fetch Info from RubyGems.org
+          </button>
+        </div>
+        <p data-rubygems-fetch-target="status" class="text-xs mt-1.5 text-slate-500"></p>
+      </div>
+
+      <div>
+        <%= f.label :category_id, "Category", class: "block text-xs font-semibold text-slate-700 mb-1.5" %>
+        <%= f.collection_select :category_id,
+                                categories,
+                                :id,
+                                :name,
+                                { prompt: "Select a category..." },
+                                class: "w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-[#CC342D] focus:outline-none focus:ring-3 focus:ring-rose-500/10" %>
+      </div>
+    </div>
+
+    <div id="rubygems_fetch_panel"></div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+      <div>
+        <%= f.label :tagline, "1-Line Value Proposition (Tagline)", class: "block text-xs font-semibold text-slate-700 mb-1.5" %>
+        <%= f.text_field :tagline,
+                         placeholder: "Help to kill N+1 queries and unused eager loading in Rails",
+                         data: { rubygems_fetch_target: "tagline" },
+                         class: "w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm text-slate-900 focus:border-[#CC342D] focus:outline-none focus:ring-3 focus:ring-rose-500/10" %>
+      </div>
+
+      <div>
+        <%= f.label :feature_tag_list, "Feature Tags (comma-separated)", class: "block text-xs font-semibold text-slate-700 mb-1.5" %>
+        <%= f.text_field :feature_tag_list,
+                         placeholder: "N+1 query detection, eager loading, SQL performance",
+                         class: "w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm text-slate-900 focus:border-[#CC342D] focus:outline-none focus:ring-3 focus:ring-rose-500/10" %>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+      <div>
+        <%= f.label :install_command, "Install Command", class: "block text-xs font-semibold text-slate-700 mb-1.5" %>
+        <%= f.text_field :install_command,
+                         placeholder: "bundle add bullet",
+                         data: { rubygems_fetch_target: "installCommand" },
+                         class: "w-full rounded-xl border border-slate-300 px-3.5 py-2 font-mono text-sm text-slate-900 focus:border-[#CC342D] focus:outline-none focus:ring-3 focus:ring-rose-500/10" %>
+      </div>
+
+      <div>
+        <%= f.label :maintenance_status, "Maintenance Status", class: "block text-xs font-semibold text-slate-700 mb-1.5" %>
+        <%= f.select :maintenance_status,
+                     RubyGem.maintenance_statuses.keys.map { |k| [ maintenance_label(k), k ] },
+                     {},
+                     class: "w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-[#CC342D] focus:outline-none focus:ring-3 focus:ring-rose-500/10" %>
+      </div>
+
+      <div class="flex items-end pb-2">
+        <label class="inline-flex items-center gap-2 text-sm font-medium text-slate-700 cursor-pointer">
+          <%= f.check_box :featured, class: "rounded border-slate-300 text-[#CC342D] focus:ring-rose-500" %>
+          <span>Featured gem (boosts default ranking)</span>
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- Synced Metadata & URLs -->
+  <div class="rounded-2xl border border-slate-200 bg-white p-6 space-y-5 shadow-xs">
+    <h2 class="text-base font-bold text-slate-900 border-b border-slate-100 pb-3">Metadata &amp; Links</h2>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+      <div>
+        <%= f.label :latest_version, "Latest Version", class: "block text-xs font-semibold text-slate-700 mb-1.5" %>
+        <%= f.text_field :latest_version,
+                         data: { rubygems_fetch_target: "latestVersion" },
+                         class: "w-full rounded-xl border border-slate-300 px-3.5 py-2 font-mono text-sm text-slate-900" %>
+      </div>
+      <div>
+        <%= f.label :downloads_count, "Downloads Count", class: "block text-xs font-semibold text-slate-700 mb-1.5" %>
+        <%= f.number_field :downloads_count,
+                           data: { rubygems_fetch_target: "downloadsCount" },
+                           class: "w-full rounded-xl border border-slate-300 px-3.5 py-2 font-mono text-sm text-slate-900" %>
+      </div>
+      <div>
+        <%= f.label :last_release_at, "Last Release At", class: "block text-xs font-semibold text-slate-700 mb-1.5" %>
+        <%= f.datetime_local_field :last_release_at,
+                                   data: { rubygems_fetch_target: "lastReleaseAt" },
+                                   class: "w-full rounded-xl border border-slate-300 px-3.5 py-2 font-mono text-sm text-slate-900" %>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+      <div>
+        <%= f.label :rubygems_url, "RubyGems URL", class: "block text-xs font-semibold text-slate-700 mb-1.5" %>
+        <%= f.url_field :rubygems_url,
+                        data: { rubygems_fetch_target: "rubygemsUrl" },
+                        class: "w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm text-slate-900" %>
+      </div>
+      <div>
+        <%= f.label :github_url, "GitHub URL", class: "block text-xs font-semibold text-slate-700 mb-1.5" %>
+        <%= f.url_field :github_url,
+                        data: { rubygems_fetch_target: "githubUrl" },
+                        class: "w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm text-slate-900" %>
+      </div>
+      <div>
+        <%= f.label :official_docs_url, "Official Docs URL", class: "block text-xs font-semibold text-slate-700 mb-1.5" %>
+        <%= f.url_field :official_docs_url,
+                        data: { rubygems_fetch_target: "officialDocsUrl" },
+                        class: "w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm text-slate-900" %>
+      </div>
+    </div>
+  </div>
+
+  <!-- Documentation & Architectural Guidance -->
+  <div class="rounded-2xl border border-slate-200 bg-white p-6 space-y-6 shadow-xs">
+    <h2 class="text-base font-bold text-slate-900 border-b border-slate-100 pb-3">Curated Documentation (Markdown)</h2>
+
+    <div>
+      <%= f.label :problem_solved, "Problem It Solves", class: "block text-xs font-semibold text-slate-700 mb-1.5" %>
+      <%= f.text_area :problem_solved,
+                      rows: 4,
+                      placeholder: "Explain clearly what engineering pain point this gem solves and why Rails teams reach for it...",
+                      class: "w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#CC342D] focus:outline-none focus:ring-3 focus:ring-rose-500/10" %>
+    </div>
+
+    <!-- Quick Start Guide with Live Markdown Preview -->
+    <div data-controller="markdown-preview"
+         data-markdown-preview-url-value="<%= preview_markdown_admin_ruby_gems_path %>"
+         class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div>
+        <%= f.label :quick_start_guide, "Quick-Start Guide (Markdown + fenced code blocks)", class: "block text-xs font-semibold text-slate-700 mb-1.5" %>
+        <%= f.text_area :quick_start_guide,
+                        rows: 10,
+                        data: { markdown_preview_target: "source", action: "input->markdown-preview#preview" },
+                        placeholder: "```ruby\n# config/environments/development.rb\n...\n```",
+                        class: "w-full rounded-xl border border-slate-300 px-3.5 py-2.5 font-mono text-xs text-slate-900 focus:border-[#CC342D] focus:outline-none focus:ring-3 focus:ring-rose-500/10" %>
+      </div>
+      <div>
+        <div class="text-xs font-semibold text-slate-700 mb-1.5">Live Preview</div>
+        <div data-markdown-preview-target="output"
+             class="gem-prose rounded-xl border border-slate-200 bg-slate-50 p-4 h-[238px] overflow-y-auto">
+          <%= render_markdown(ruby_gem.quick_start_guide.presence || "*Start typing Markdown on the left to preview syntax highlighting...*") %>
+        </div>
+      </div>
+    </div>
+
+    <!-- When to Use with Live Preview -->
+    <div data-controller="markdown-preview"
+         data-markdown-preview-url-value="<%= preview_markdown_admin_ruby_gems_path %>"
+         class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div>
+        <%= f.label :when_to_use, "When to Use vs. Alternatives & Trade-Offs (Markdown)", class: "block text-xs font-semibold text-slate-700 mb-1.5" %>
+        <%= f.text_area :when_to_use,
+                        rows: 6,
+                        data: { markdown_preview_target: "source", action: "input->markdown-preview#preview" },
+                        class: "w-full rounded-xl border border-slate-300 px-3.5 py-2.5 font-mono text-xs text-slate-900 focus:border-[#CC342D] focus:outline-none focus:ring-3 focus:ring-rose-500/10" %>
+      </div>
+      <div>
+        <div class="text-xs font-semibold text-slate-700 mb-1.5">Live Preview</div>
+        <div data-markdown-preview-target="output"
+             class="gem-prose rounded-xl border border-slate-200 bg-slate-50 p-4 h-[154px] overflow-y-auto">
+          <%= render_markdown(ruby_gem.when_to_use.presence || "*Trade-offs preview...*") %>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <%= f.label :rails_builtin_alternative, "Rails Built-In Alternative (Optional architectural comparison)", class: "block text-xs font-semibold text-slate-700 mb-1.5" %>
+      <%= f.text_area :rails_builtin_alternative,
+                      rows: 3,
+                      placeholder: "e.g., Rails 7+ provides native `strict_loading!` on relations/models. Use Rails built-in when...",
+                      class: "w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#CC342D] focus:outline-none focus:ring-3 focus:ring-rose-500/10" %>
+    </div>
+  </div>
+
+  <div class="flex items-center justify-end gap-3">
+    <%= link_to "Cancel", admin_ruby_gems_path, class: "clay-pill px-5 py-2.5 rounded-full text-sm font-bold text-slate-700" %>
+    <%= f.submit ruby_gem.persisted? ? "Save Changes" : "Create Curated Gem",
+                 class: "clay-btn-ruby px-6 py-2.5 rounded-full text-sm font-bold cursor-pointer" %>
+  </div>
+<% end %>

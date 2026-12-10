@@ -1,0 +1,15 @@
+<%= turbo_stream.replace dom_id(@ruby_gem, :admin_row),
+                             partial: "admin/ruby_gems/gem_row",
+                             locals: { ruby_gem: @ruby_gem } %>
+
+<%= turbo_stream.update "admin_sync_toast" do %>
+  <% if @sync_result.success? %>
+    <div class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">
+      Synced <span class="font-mono font-bold"><%= @ruby_gem.name %></span> from RubyGems.org &mdash; latest version <span class="font-mono">v<%= @ruby_gem.latest_version %></span> (<%= format_downloads(@ruby_gem.downloads_count) %> downloads).
+    </div>
+  <% else %>
+    <div class="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-800">
+      Failed to sync <span class="font-mono font-bold"><%= @ruby_gem.name %></span>: <%= @sync_result.error %>
+    </div>
+  <% end %>
+<% end %>

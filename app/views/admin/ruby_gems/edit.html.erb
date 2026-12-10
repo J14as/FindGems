@@ -1,0 +1,13 @@
+<% content_for :title, "Edit #{@ruby_gem.name} | Curator Admin" %>
+
+<div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+  <div class="flex items-center justify-between">
+    <div>
+      <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">Edit <span class="font-mono text-[#CC342D]"><%= @ruby_gem.name %></span></h1>
+      <p class="mt-1 text-sm text-slate-600">Update feature tags, quick-start snippets, and Rails built-in comparisons.</p>
+    </div>
+    <%= link_to "Back to directory", admin_ruby_gems_path, class: "text-sm font-semibold text-slate-600 hover:text-slate-900" %>
+  </div>
+
+  <%= render "form", ruby_gem: @ruby_gem, categories: @categories %>
+</div>

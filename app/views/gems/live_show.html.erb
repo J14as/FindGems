@@ -1,0 +1,103 @@
+<% content_for :title, "#{@live_gem[:name]} — Live RubyGems.org Package | Find Gems" %>
+
+<div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+  <nav class="flex items-center gap-2 text-xs font-semibold text-slate-500">
+    <%= link_to "Discover", root_path, class: "hover:text-slate-900 transition" %>
+    <span>/</span>
+    <span>RubyGems.org Live</span>
+    <span>/</span>
+    <span class="font-mono text-slate-900"><%= @live_gem[:name] %></span>
+  </nav>
+
+  <section class="clay-surface p-6 sm:p-8 space-y-6">
+    <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+      <div class="space-y-2">
+        <div class="flex items-center gap-3 flex-wrap">
+          <h1 class="theme-heading font-mono text-3xl font-extrabold tracking-tight text-slate-900"><%= @live_gem[:name] %></h1>
+          <% if @live_gem[:latest_version].present? %>
+            <span class="font-mono text-xs font-bold px-3 py-1 rounded-full bg-slate-100 text-slate-700 border border-white shadow-xs">
+              v<%= @live_gem[:latest_version] %>
+            </span>
+          <% end %>
+          <span class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold bg-sky-50 text-sky-700 ring-1 ring-inset ring-sky-600/20">
+            <span class="w-1.5 h-1.5 rounded-full bg-sky-500"></span>
+            Live RubyGems.org Data
+          </span>
+        </div>
+        <p class="text-base text-slate-600"><%= @live_gem[:summary].presence || "Published RubyGem on RubyGems.org." %></p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 shrink-0">
+        <button type="button"
+                data-action="compare#toggle"
+                data-compare-gem="<%= @live_gem[:name] %>"
+                data-gem-name="<%= @live_gem[:name] %>"
+                class="clay-pill px-3.5 py-1.5 rounded-full text-xs font-bold text-slate-700 cursor-pointer">
+          + Compare
+        </button>
+        <%= link_to @live_gem[:rubygems_url], target: "_blank", rel: "noopener noreferrer",
+                    class: "clay-pill px-3.5 py-1.5 rounded-full text-xs font-bold text-[#CC342D]" do %>
+          RubyGems &nearr;
+        <% end %>
+        <% if @live_gem[:github_url].present? %>
+          <%= link_to @live_gem[:github_url], target: "_blank", rel: "noopener noreferrer",
+                      class: "clay-pill px-3.5 py-1.5 rounded-full text-xs font-bold text-slate-700" do %>
+            GitHub &nearr;
+          <% end %>
+        <% end %>
+        <% if @live_gem[:official_docs_url].present? %>
+          <%= link_to @live_gem[:official_docs_url], target: "_blank", rel: "noopener noreferrer",
+                      class: "clay-btn-dark px-4 py-1.5 rounded-full text-xs font-bold" do %>
+            Official Docs &nearr;
+          <% end %>
+        <% end %>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-5 border-t border-slate-200/70 text-sm">
+      <div class="clay-inset rounded-2xl p-3.5">
+        <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Total Downloads</div>
+        <div class="mt-1 font-mono font-extrabold text-slate-900"><%= format_downloads(@live_gem[:downloads_count]) %></div>
+      </div>
+      <div class="clay-inset rounded-2xl p-3.5">
+        <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Latest Version</div>
+        <div class="mt-1 font-mono font-extrabold text-slate-900"><%= @live_gem[:latest_version].presence || "—" %></div>
+      </div>
+      <div class="clay-inset rounded-2xl p-3.5">
+        <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Last Release</div>
+        <div class="mt-1 font-mono font-bold text-slate-900">
+          <%= @live_gem[:last_release_at] ? @live_gem[:last_release_at].strftime("%b %d, %Y") : "—" %>
+        </div>
+      </div>
+      <div class="clay-inset rounded-2xl p-3.5">
+        <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">License</div>
+        <div class="mt-1 font-mono font-bold text-slate-900">
+          <%= @live_gem[:licenses].any? ? @live_gem[:licenses].join(", ") : "—" %>
+        </div>
+      </div>
+    </div>
+
+    <% if @live_gem[:authors].present? %>
+      <div class="text-xs text-slate-500">
+        Authors: <span class="font-semibold text-slate-700"><%= @live_gem[:authors] %></span>
+      </div>
+    <% end %>
+
+    <div class="clay-terminal flex items-center justify-between gap-3 rounded-2xl px-4 py-3.5 font-mono text-sm text-slate-100"
+         data-controller="clipboard"
+         data-clipboard-text-value="<%= @live_gem[:install_command] %>">
+      <div class="truncate">
+        <span class="text-rose-400 mr-2">$</span><span class="select-all"><%= @live_gem[:install_command] %></span>
+      </div>
+      <button type="button"
+              data-action="clipboard#copy"
+              class="shrink-0 px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-sans font-bold text-white transition cursor-pointer">
+        <span data-clipboard-target="label">Copy command</span>
+      </button>
+    </div>
+
+    <div class="clay-inset rounded-2xl p-4 text-xs text-slate-600 flex flex-wrap items-center justify-between gap-2">
+      <span>Metadata, version, and download counts are fetched live from the <strong>RubyGems.org API</strong>.</span>
+    </div>
+  </section>
+</div>

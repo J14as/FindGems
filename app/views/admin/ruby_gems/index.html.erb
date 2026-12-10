@@ -1,0 +1,48 @@
+<% content_for :title, "Curator Studio — Manage RubyGems | Find Gems" %>
+
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+  <div class="clay-surface rounded-3xl p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">Curator Studio</h1>
+      <p class="mt-1 text-sm text-slate-600">Open curation workspace &mdash; add guides, tag engineering problems, and sync live RubyGems.org stats.</p>
+    </div>
+
+    <%= link_to new_admin_ruby_gem_path,
+                class: "clay-btn-ruby inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full text-sm font-bold" do %>
+      <span>+ Add Curated Gem</span>
+    <% end %>
+  </div>
+
+  <div id="admin_sync_toast"></div>
+
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    <%= form_with url: admin_ruby_gems_path, method: :get, class: "w-full max-w-md flex gap-2" do |f| %>
+      <div class="clay-inset flex-1 rounded-2xl">
+        <%= f.search_field :q,
+                           value: @query,
+                           placeholder: "Filter curated gems by name or feature...",
+                           class: "w-full bg-transparent px-4 py-2 text-sm text-slate-900 focus:outline-none" %>
+      </div>
+      <%= f.submit "Filter", class: "clay-btn-dark px-5 py-2 rounded-2xl text-sm font-bold cursor-pointer" %>
+    <% end %>
+    <span class="clay-pill px-3.5 py-1.5 rounded-full text-xs font-mono font-bold text-slate-600"><%= @ruby_gems.size %> curated gems</span>
+  </div>
+
+  <div class="clay-surface overflow-x-auto rounded-3xl">
+    <table class="min-w-full divide-y divide-slate-200/70 text-left">
+      <thead class="bg-slate-50/70 text-xs font-bold uppercase tracking-wider text-slate-500">
+        <tr>
+          <th class="px-5 py-3.5">Gem</th>
+          <th class="px-5 py-3.5">Category</th>
+          <th class="px-5 py-3.5">Version</th>
+          <th class="px-5 py-3.5">Downloads</th>
+          <th class="px-5 py-3.5">Status</th>
+          <th class="px-5 py-3.5 text-right">Actions</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-200/50">
+        <%= render partial: "admin/ruby_gems/gem_row", collection: @ruby_gems, as: :ruby_gem %>
+      </tbody>
+    </table>
+  </div>
+</div>

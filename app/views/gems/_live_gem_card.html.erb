@@ -1,0 +1,74 @@
+<article class="clay-card p-5 flex flex-col justify-between gap-4">
+  <div class="space-y-3">
+    <div class="flex items-start justify-between gap-3">
+      <div class="min-w-0">
+        <div class="flex items-center gap-2 flex-wrap">
+          <%= link_to live_gem[:name],
+                      gem_path(live_gem[:name]),
+                      data: { turbo_frame: "gem_drawer" },
+                      class: "font-mono text-base font-bold text-slate-900 hover:opacity-80 transition truncate" %>
+          <% if live_gem[:latest_version].present? %>
+            <span class="font-mono text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-white shadow-xs">
+              v<%= live_gem[:latest_version] %>
+            </span>
+          <% end %>
+        </div>
+
+        <div class="mt-1.5 flex items-center gap-2 text-xs text-slate-500">
+          <span class="font-semibold">RubyGems.org</span>
+          <% if live_gem[:downloads_count].to_i > 0 %>
+            <span>&middot;</span>
+            <span class="font-mono text-slate-600"><%= format_downloads(live_gem[:downloads_count]) %> dl</span>
+          <% end %>
+        </div>
+      </div>
+
+      <span class="shrink-0 inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold bg-sky-50 text-sky-700 ring-1 ring-inset ring-sky-600/20">
+        <span class="w-1.5 h-1.5 rounded-full bg-sky-500"></span>
+        Live API
+      </span>
+    </div>
+
+    <p class="text-sm text-slate-600 leading-relaxed line-clamp-2">
+      <%= live_gem[:summary].presence || "Published RubyGem on RubyGems.org." %>
+    </p>
+  </div>
+
+  <div class="pt-3 border-t theme-divider space-y-3">
+    <div class="clay-terminal flex items-center justify-between gap-2 px-3.5 py-2.5 text-xs font-mono text-slate-200"
+         data-controller="clipboard"
+         data-clipboard-text-value="<%= live_gem[:install_command] %>">
+      <span class="truncate select-all"><span class="text-rose-400 mr-1.5">$</span><%= live_gem[:install_command] %></span>
+      <button type="button"
+              data-action="clipboard#copy"
+              class="shrink-0 px-2.5 py-1 rounded-xl bg-slate-800/90 text-slate-200 hover:bg-slate-700 hover:text-white transition cursor-pointer text-[11px] font-sans font-semibold">
+        <span data-clipboard-target="label">Copy</span>
+      </button>
+    </div>
+
+    <div class="flex items-center justify-between gap-2 text-xs font-semibold">
+      <div class="flex items-center gap-2">
+        <button type="button"
+                data-action="compare#toggle"
+                data-compare-gem="<%= live_gem[:name] %>"
+                data-gem-name="<%= live_gem[:name] %>"
+                class="clay-pill px-2.5 py-1 text-slate-600 cursor-pointer text-[11px] font-semibold">
+          + Compare
+        </button>
+      </div>
+
+      <div class="flex items-center gap-2.5">
+        <%= link_to "Quick Info",
+                    gem_path(live_gem[:name]),
+                    data: { turbo_frame: "gem_drawer" },
+                    class: "theme-accent-text hover:opacity-80 transition font-bold" %>
+        <%= link_to gem_path(live_gem[:name]),
+                    data: { turbo_frame: "_top" },
+                    class: "text-slate-500 hover:text-slate-900 transition inline-flex items-center gap-0.5" do %>
+          <span>Details</span>
+          <span aria-hidden="true">&rarr;</span>
+        <% end %>
+      </div>
+    </div>
+  </div>
+</article>

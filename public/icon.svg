@@ -1,0 +1,41 @@
+<svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="rubyBg" x1="48" y1="32" x2="464" y2="480" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F43F5E"/>
+      <stop offset="52%" stop-color="#CC342D"/>
+      <stop offset="100%" stop-color="#881337"/>
+    </linearGradient>
+    <linearGradient id="lensGlow" x1="120" y1="120" x2="320" y2="320" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#FFE4E6" stop-opacity="0.08"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Rounded App Icon Container -->
+  <rect x="16" y="16" width="480" height="480" rx="124" fill="url(#rubyBg)"/>
+  <rect x="24" y="24" width="464" height="464" rx="116" stroke="#FFFFFF" stroke-opacity="0.28" stroke-width="6"/>
+
+  <!-- Magnifying Glass Handle -->
+  <line x1="316" y1="316" x2="404" y2="404" stroke="#FFFFFF" stroke-width="34" stroke-linecap="round"/>
+  <line x1="316" y1="316" x2="404" y2="404" stroke="#FFE4E6" stroke-opacity="0.45" stroke-width="12" stroke-linecap="round"/>
+
+  <!-- Magnifying Glass Lens -->
+  <circle cx="222" cy="222" r="128" fill="url(#lensGlow)" stroke="#FFFFFF" stroke-width="24"/>
+
+  <!-- Faceted Ruby Gem Inside Lens -->
+  <path d="M168 176 H276 L300 210 L222 296 L144 210 Z" fill="#FFFFFF" fill-opacity="0.95"/>
+  <!-- Crown Top Table -->
+  <path d="M188 176 H256 L246 210 H198 Z" fill="#FFFFFF"/>
+  <!-- Crown Side Facets -->
+  <path d="M168 176 H188 L198 210 H144 Z" fill="#FFE4E6"/>
+  <path d="M256 176 H276 L300 210 H246 Z" fill="#FECDD3"/>
+  <!-- Pavilion Facets -->
+  <path d="M144 210 H198 L222 296 Z" fill="#FDA4AF"/>
+  <path d="M198 210 H246 L222 296 Z" fill="#FB7185"/>
+  <path d="M246 210 H300 L222 296 Z" fill="#E11D48"/>
+  <!-- Crisp Gem Outline -->
+  <path d="M168 176 H276 L300 210 L222 296 L144 210 Z" stroke="#FFFFFF" stroke-width="5" stroke-linejoin="round"/>
+
+  <!-- Sparkle -->
+  <path d="M368 104 L376 126 L398 134 L376 142 L368 164 L360 142 L338 134 L360 126 Z" fill="#FFFFFF" fill-opacity="0.92"/>
+</svg>

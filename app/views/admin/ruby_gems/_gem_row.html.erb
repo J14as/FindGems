@@ -1,0 +1,46 @@
+<tr id="<%= dom_id(ruby_gem, :admin_row) %>" class="hover:bg-slate-50/80 transition">
+  <td class="px-4 py-3.5 whitespace-nowrap">
+    <div class="flex items-center gap-2">
+      <%= link_to ruby_gem.name, gem_path(ruby_gem), class: "font-mono font-bold text-slate-900 hover:text-[#CC342D] transition" %>
+      <% if ruby_gem.featured? %>
+        <span class="px-1.5 py-0.5 text-[10px] font-bold uppercase rounded bg-amber-100 text-amber-800">Featured</span>
+      <% end %>
+    </div>
+    <div class="text-xs text-slate-500 truncate max-w-xs mt-0.5"><%= ruby_gem.tagline %></div>
+  </td>
+
+  <td class="px-4 py-3.5 whitespace-nowrap text-xs font-medium text-slate-700">
+    <%= ruby_gem.category.name %>
+  </td>
+
+  <td class="px-4 py-3.5 whitespace-nowrap font-mono text-xs text-slate-700">
+    <%= ruby_gem.latest_version.present? ? "v#{ruby_gem.latest_version}" : "—" %>
+  </td>
+
+  <td class="px-4 py-3.5 whitespace-nowrap font-mono text-xs text-slate-700">
+    <%= format_downloads(ruby_gem.downloads_count) %>
+  </td>
+
+  <td class="px-4 py-3.5 whitespace-nowrap">
+    <span class="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ring-inset <%= maintenance_badge_classes(ruby_gem.maintenance_status) %>">
+      <%= maintenance_label(ruby_gem.maintenance_status) %>
+    </span>
+  </td>
+
+  <td class="px-4 py-3.5 whitespace-nowrap text-right text-xs font-medium">
+    <div class="inline-flex items-center gap-2">
+      <%= button_to "Sync API",
+                    sync_admin_ruby_gem_path(ruby_gem),
+                    method: :post,
+                    class: "px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-slate-700 hover:border-rose-300 hover:text-[#CC342D] transition cursor-pointer" %>
+      <%= link_to "Edit",
+                  edit_admin_ruby_gem_path(ruby_gem),
+                  class: "px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 transition" %>
+      <%= button_to "Delete",
+                    admin_ruby_gem_path(ruby_gem),
+                    method: :delete,
+                    data: { turbo_confirm: "Delete '#{ruby_gem.name}' from Find Gems?" },
+                    class: "px-2.5 py-1 rounded-lg border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 transition cursor-pointer" %>
+    </div>
+  </td>
+</tr>

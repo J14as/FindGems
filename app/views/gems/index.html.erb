@@ -1,0 +1,214 @@
+<% content_for :title, "Find Gems — Search RubyGems by Feature, Problem & Live Registry" %>
+
+<!-- Hero + Instant Feature Search -->
+<section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-4">
+  <div class="clay-surface px-6 sm:px-10 py-10 sm:py-12">
+    <div class="max-w-3xl mx-auto text-center">
+      <div class="clay-pill inline-flex items-center gap-2 px-4 py-1.5 text-xs font-bold theme-accent-text mb-5">
+        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+        <span>Live RubyGems.org Registry &middot; No Login Required</span>
+      </div>
+
+      <h1 class="theme-heading text-3xl sm:text-5xl font-extrabold tracking-tight text-slate-900 leading-tight">
+        Find the right RubyGem by <span class="theme-accent-text">engineering problem</span>.
+      </h1>
+      <p class="mt-4 text-base sm:text-lg text-slate-600 leading-relaxed">
+        Search detailed Rails guides and the entire live RubyGems.org ecosystem &mdash; with 5-minute setup snippets, side-by-side comparisons, and Rails built-in alternatives.
+      </p>
+
+      <!-- Live Search + Filters Form -->
+      <div class="mt-8">
+        <%= form_with url: gems_path,
+                      method: :get,
+                      data: {
+                        controller: "search",
+                        turbo_frame: "gem_results",
+                        turbo_action: "advance"
+                      },
+                      class: "space-y-4" do |f| %>
+          <%= hidden_field_tag :category, @selected_category.slug if @selected_category %>
+          <%= hidden_field_tag :tag, @selected_tag.slug if @selected_tag %>
+
+          <div class="clay-inset relative flex items-center transition">
+            <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-4 text-slate-400">
+              <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+              </svg>
+            </div>
+
+            <%= f.search_field :q,
+                               value: @query,
+                               placeholder: "Try 'N+1 query detection', 'pagy', 'rate limiting', 'PDF export', 'stripe'...",
+                               autocomplete: "off",
+                               aria: { label: "Search RubyGems by feature, engineering problem, or gem name" },
+                               data: {
+                                 search_target: "input",
+                                 action: "input->search#search"
+                               },
+                               class: "block w-full bg-transparent pl-12 pr-24 py-4 text-sm sm:text-base text-slate-900 placeholder:text-slate-400 focus:outline-none" %>
+
+            <div class="absolute inset-y-0 right-0 flex items-center gap-2 pr-3">
+              <% if @query.present? %>
+                <button type="button"
+                        data-action="search#clear"
+                        class="clay-pill text-xs font-semibold text-slate-600 hover:text-slate-900 px-3 py-1 cursor-pointer">
+                  Clear
+                </button>
+              <% end %>
+              <kbd class="hidden sm:inline-flex items-center px-2.5 py-1 rounded-xl bg-white/80 border border-slate-200 font-mono text-[11px] text-slate-500 shadow-2xs">
+                /
+              </kbd>
+            </div>
+          </div>
+
+          <!-- Utility Filter & Sort Bar -->
+          <div class="flex flex-wrap items-center justify-center gap-3 text-xs">
+            <label class="clay-pill inline-flex items-center gap-2 px-3.5 py-1.5 cursor-pointer text-slate-700 font-semibold">
+              <%= check_box_tag :active_only, "1", @active_only, data: { action: "change->search#search" }, class: "rounded focus:ring-offset-0" %>
+              <span>Active maintenance only</span>
+            </label>
+
+            <label class="clay-pill inline-flex items-center gap-2 px-3.5 py-1.5 cursor-pointer text-slate-700 font-semibold">
+              <%= check_box_tag :with_rails_alt, "1", @with_rails_alt, data: { action: "change->search#search" }, class: "rounded focus:ring-offset-0" %>
+              <span>Has Rails built-in comparison</span>
+            </label>
+
+            <div class="clay-pill inline-flex items-center gap-2 px-3.5 py-1 text-slate-700 font-semibold">
+              <span class="text-slate-500">Sort:</span>
+              <%= select_tag :sort,
+                             options_for_select([
+                               [ "Best Match / Featured", "featured" ],
+                               [ "Most Downloaded", "downloads" ],
+                               [ "Recently Released", "recent" ]
+                             ], @sort),
+                             data: { action: "change->search#search" },
+                             class: "bg-transparent text-slate-900 font-bold focus:outline-none cursor-pointer py-0.5" %>
+            </div>
+          </div>
+        <% end %>
+
+        <!-- Popular Problem Pills -->
+        <div class="mt-5 flex flex-wrap items-center justify-center gap-2 text-xs">
+          <span class="text-slate-500 font-semibold mr-1">Quick searches:</span>
+          <% [
+            "N+1 query detection",
+            "background jobs",
+            "rate limiting",
+            "PDF generation",
+            "pagy",
+            "full-text search",
+            "authorization"
+          ].each do |problem| %>
+            <%= link_to problem,
+                        gems_path(q: problem),
+                        data: { turbo_frame: "gem_results", turbo_action: "advance" },
+                        class: "clay-pill px-3 py-1.5 text-slate-700 hover:opacity-80 font-semibold" %>
+          <% end %>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Category Navigation & Results -->
+<section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+  <!-- Category Filter Pills -->
+  <div class="flex items-center gap-2.5 overflow-x-auto pb-4 mb-4">
+    <%= link_to gems_path(q: @query.presence, sort: @sort, active_only: (@active_only ? "1" : nil), with_rails_alt: (@with_rails_alt ? "1" : nil)),
+                data: { turbo_frame: "gem_results", turbo_action: "advance" },
+                class: "shrink-0 inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold transition #{@selected_category.nil? ? 'clay-btn-dark' : 'clay-pill text-slate-700'}" do %>
+      <span>All Categories</span>
+    <% end %>
+
+    <% @categories.each do |cat| %>
+      <% active = @selected_category&.id == cat.id %>
+      <%= link_to gems_path(category: cat.slug, q: @query.presence, sort: @sort, active_only: (@active_only ? "1" : nil), with_rails_alt: (@with_rails_alt ? "1" : nil)),
+                  data: { turbo_frame: "gem_results", turbo_action: "advance" },
+                  class: "shrink-0 inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold transition #{active ? 'clay-btn-ruby' : 'clay-pill text-slate-700'}" do %>
+        <%= category_icon_svg(cat.icon, classes: "w-3.5 h-3.5") %>
+        <span><%= cat.name %></span>
+        <span class="font-mono text-[11px] opacity-80">(<%= cat.attributes["ruby_gems_count"].to_i %>)</span>
+      <% end %>
+    <% end %>
+  </div>
+
+  <!-- Turbo Frame Results -->
+  <%= turbo_frame_tag "gem_results" do %>
+    <% total_matches = @ruby_gems.size + @live_gems.size %>
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+      <div class="flex items-center gap-2.5 flex-wrap">
+        <h2 class="theme-heading text-sm font-bold text-slate-800">
+          <% if @query.present? %>
+            Showing <span class="font-mono theme-accent-text"><%= @ruby_gems.size %></span> <%= "guide".pluralize(@ruby_gems.size) %>
+            <% if @live_gems.any? %>
+              + <span class="font-mono text-sky-700"><%= @live_gems.size %></span> live from RubyGems.org
+            <% end %>
+            for "<%= @query %>"
+          <% elsif @selected_tag.present? %>
+            Gems for feature <span class="font-mono theme-accent-text"><%= @selected_tag.name %></span> (<%= @ruby_gems.size %>)
+          <% elsif @selected_category.present? %>
+            <%= @selected_category.name %> (<%= @ruby_gems.size %>)
+          <% else %>
+            Featured RubyGems (<%= @ruby_gems.size %>)
+          <% end %>
+        </h2>
+
+        <% if @selected_category.present? || @selected_tag.present? || @query.present? || @active_only || @with_rails_alt %>
+          <%= link_to "Reset filters",
+                      gems_path,
+                      data: { turbo_frame: "gem_results", turbo_action: "advance" },
+                      class: "clay-pill px-3 py-1 text-xs font-semibold text-slate-600 theme-accent-text" %>
+        <% end %>
+      </div>
+
+      <% if @selected_category.present? %>
+        <%= link_to category_path(@selected_category),
+                    data: { turbo_frame: "_top" },
+                    class: "text-xs font-bold theme-accent-text hover:underline" do %>
+          View <%= @selected_category.name %> guide &rarr;
+        <% end %>
+      <% end %>
+    </div>
+
+    <% if @ruby_gems.any? %>
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <%= render partial: "gems/gem_card", collection: @ruby_gems, as: :ruby_gem %>
+      </div>
+    <% end %>
+
+    <% if @live_gems.any? %>
+      <div class="<%= @ruby_gems.any? ? 'mt-12 pt-8 border-t theme-divider' : '' %>">
+        <div class="flex items-center justify-between gap-3 mb-5">
+          <div class="flex items-center gap-2.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-sky-500 shadow-xs"></span>
+            <h3 class="theme-heading text-sm font-extrabold text-slate-900">Live from RubyGems.org</h3>
+            <span class="text-xs text-slate-600">Real-time results across the entire RubyGems registry</span>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <%= render partial: "gems/live_gem_card", collection: @live_gems, as: :live_gem %>
+        </div>
+      </div>
+    <% end %>
+
+    <% if total_matches.zero? %>
+      <div class="clay-surface px-6 py-14 text-center max-w-xl mx-auto">
+        <div class="mx-auto w-12 h-12 clay-pill theme-accent-text flex items-center justify-center mb-4">
+          <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke-width="1.75" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+          </svg>
+        </div>
+        <h3 class="theme-heading text-base font-extrabold text-slate-900">No gems matched that filter</h3>
+        <p class="mt-1.5 text-sm text-slate-600">
+          Try broader keywords (like <span class="font-mono text-slate-800">N+1</span>, <span class="font-mono text-slate-800">jobs</span>, or <span class="font-mono text-slate-800">PDF</span>) or browse all categories.
+        </p>
+        <div class="mt-6 flex items-center justify-center gap-3">
+          <%= link_to "Browse all gems",
+                      gems_path,
+                      data: { turbo_frame: "gem_results", turbo_action: "advance" },
+                      class: "clay-btn-ruby px-5 py-2.5 text-xs font-bold" %>
+        </div>
+      </div>
+    <% end %>
+  <% end %>
+</section>

@@ -1,0 +1,122 @@
+<% content_for :title, "Compare RubyGems Side-by-Side | Find Gems" %>
+
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    <div>
+      <nav class="flex items-center gap-2 text-xs font-semibold text-slate-500 mb-2">
+        <%= link_to "Discover", root_path, class: "hover:text-slate-900 transition" %>
+        <span>/</span>
+        <span class="text-slate-900">Compare</span>
+      </nav>
+      <h1 class="theme-heading text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">Side-by-Side Gem Comparison</h1>
+      <p class="mt-1 text-sm text-slate-600">Evaluate live downloads, versions, trade-offs, and Rails built-in alternatives.</p>
+    </div>
+
+    <%= link_to "Back to Search", root_path, class: "clay-pill px-4 py-2 text-xs font-bold text-slate-700" %>
+  </div>
+
+  <% if @compared_items.any? %>
+    <div class="clay-surface overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-slate-200/70 text-left">
+          <thead>
+            <tr class="bg-slate-50/70">
+              <th class="px-6 py-5 text-xs font-bold uppercase tracking-wider text-slate-500 w-48">Attribute</th>
+              <% @compared_items.each do |item| %>
+                <th class="px-6 py-5 align-top min-w-[240px]">
+                  <div class="flex items-center justify-between gap-2">
+                    <%= link_to item[:name], gem_path(item[:slug]), class: "font-mono text-lg font-extrabold text-slate-900 hover:text-[#CC342D]" %>
+                    <% if item[:latest_version].present? %>
+                      <span class="font-mono text-xs font-semibold px-2.5 py-0.5 rounded-full bg-white border border-slate-200 text-slate-700">
+                        v<%= item[:latest_version] %>
+                      </span>
+                    <% end %>
+                  </div>
+                  <div class="mt-1 text-xs font-medium text-slate-500"><%= item[:category_name] %></div>
+                </th>
+              <% end %>
+            </tr>
+          </thead>
+
+          <tbody class="divide-y divide-slate-200/60 text-sm">
+            <tr>
+              <td class="px-6 py-4 font-bold text-slate-700">Summary</td>
+              <% @compared_items.each do |item| %>
+                <td class="px-6 py-4 text-slate-600"><%= item[:tagline].presence || "—" %></td>
+              <% end %>
+            </tr>
+
+            <tr>
+              <td class="px-6 py-4 font-bold text-slate-700">Total Downloads</td>
+              <% @compared_items.each do |item| %>
+                <td class="px-6 py-4 font-mono font-bold text-slate-900"><%= format_downloads(item[:downloads_count]) %></td>
+              <% end %>
+            </tr>
+
+            <tr>
+              <td class="px-6 py-4 font-bold text-slate-700">Last Release</td>
+              <% @compared_items.each do |item| %>
+                <td class="px-6 py-4 font-mono text-xs text-slate-700">
+                  <%= item[:last_release_at] ? item[:last_release_at].strftime("%b %d, %Y") : "—" %>
+                </td>
+              <% end %>
+            </tr>
+
+            <tr>
+              <td class="px-6 py-4 font-bold text-slate-700">Maintenance</td>
+              <% @compared_items.each do |item| %>
+                <td class="px-6 py-4">
+                  <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset <%= maintenance_badge_classes(item[:maintenance_status]) %>">
+                    <%= maintenance_label(item[:maintenance_status]) %>
+                  </span>
+                </td>
+              <% end %>
+            </tr>
+
+            <tr>
+              <td class="px-6 py-4 font-bold text-slate-700">Install Command</td>
+              <% @compared_items.each do |item| %>
+                <td class="px-6 py-4">
+                  <div class="clay-terminal rounded-xl px-3 py-2 font-mono text-xs text-slate-100 flex items-center justify-between gap-2"
+                       data-controller="clipboard"
+                       data-clipboard-text-value="<%= item[:install_command] %>">
+                    <span class="truncate"><%= item[:install_command] %></span>
+                    <button type="button" data-action="clipboard#copy" class="text-[11px] bg-slate-800 px-2 py-0.5 rounded-lg cursor-pointer">
+                      <span data-clipboard-target="label">Copy</span>
+                    </button>
+                  </div>
+                </td>
+              <% end %>
+            </tr>
+
+            <tr>
+              <td class="px-6 py-4 font-bold text-slate-700">Rails Built-In Alternative</td>
+              <% @compared_items.each do |item| %>
+                <td class="px-6 py-4 text-xs text-slate-600 gem-prose">
+                  <%= item[:rails_builtin_alternative].present? ? render_markdown(item[:rails_builtin_alternative]) : "Not yet curated" %>
+                </td>
+              <% end %>
+            </tr>
+
+            <tr>
+              <td class="px-6 py-4 font-bold text-slate-700">Trade-Offs</td>
+              <% @compared_items.each do |item| %>
+                <td class="px-6 py-4 text-xs text-slate-600 gem-prose">
+                  <%= item[:when_to_use].present? ? render_markdown(item[:when_to_use]) : "—" %>
+                </td>
+              <% end %>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  <% else %>
+    <div class="clay-surface rounded-3xl p-12 text-center max-w-xl mx-auto space-y-4">
+      <h2 class="text-lg font-extrabold text-slate-900">No gems selected for comparison yet</h2>
+      <p class="text-sm text-slate-600">
+        Click <span class="font-semibold text-[#CC342D]">+ Compare</span> on up to 3 gem cards on the discovery page to inspect them side-by-side.
+      </p>
+      <%= link_to "Browse RubyGems", root_path, class: "clay-btn-ruby inline-block px-5 py-2.5 rounded-full text-xs font-bold" %>
+    </div>
+  <% end %>
+</div>

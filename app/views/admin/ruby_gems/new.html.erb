@@ -1,0 +1,13 @@
+<% content_for :title, "Add Curated Gem | Curator Admin" %>
+
+<div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+  <div class="flex items-center justify-between">
+    <div>
+      <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">Add Curated RubyGem</h1>
+      <p class="mt-1 text-sm text-slate-600">Enter a gem name to pull live stats from RubyGems.org, then document the engineering problem it solves.</p>
+    </div>
+    <%= link_to "Back to directory", admin_ruby_gems_path, class: "text-sm font-semibold text-slate-600 hover:text-slate-900" %>
+  </div>
+
+  <%= render "form", ruby_gem: @ruby_gem, categories: @categories %>
+</div>

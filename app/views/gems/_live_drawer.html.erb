@@ -1,0 +1,74 @@
+<%= turbo_frame_tag "gem_drawer",
+                    class: "flex-1 flex flex-col h-full overflow-y-auto",
+                    data: { action: "turbo:frame-load->drawer#frameLoaded" } do %>
+  <div class="sticky top-0 z-10 bg-white/90 backdrop-blur-md border-b border-slate-200/70 px-6 py-4 flex items-start justify-between gap-4">
+    <div class="min-w-0">
+      <div class="flex items-center gap-2.5 flex-wrap">
+        <h2 id="drawer-title" class="font-mono text-xl font-extrabold text-slate-900 truncate"><%= live_gem[:name] %></h2>
+        <% if live_gem[:latest_version].present? %>
+          <span class="font-mono text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-white shadow-xs">
+            v<%= live_gem[:latest_version] %>
+          </span>
+        <% end %>
+        <span class="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold bg-sky-50 text-sky-700 ring-1 ring-inset ring-sky-600/20">
+          Live RubyGems.org
+        </span>
+      </div>
+      <p class="mt-1 text-xs text-slate-500 font-medium">
+        <% if live_gem[:downloads_count].to_i > 0 %>
+          <span class="font-mono"><%= format_downloads(live_gem[:downloads_count]) %></span> downloads
+        <% end %>
+        <% if live_gem[:licenses].any? %>
+          &middot; <%= live_gem[:licenses].join(", ") %>
+        <% end %>
+      </p>
+    </div>
+
+    <div class="flex items-center gap-2 shrink-0">
+      <%= link_to gem_path(live_gem[:name]),
+                  data: { turbo_frame: "_top" },
+                  class: "clay-pill px-3.5 py-1.5 rounded-full text-xs font-bold text-slate-700" do %>
+        Full Page &nearr;
+      <% end %>
+      <button type="button"
+              data-action="drawer#close"
+              class="clay-pill p-2 rounded-full text-slate-500 hover:text-slate-800 cursor-pointer"
+              aria-label="Close quick guide">
+        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2.2" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="p-6 space-y-5">
+    <p class="text-sm text-slate-700 leading-relaxed"><%= live_gem[:summary].presence || "Published RubyGem on RubyGems.org." %></p>
+
+    <div class="clay-terminal flex items-center justify-between gap-2 rounded-2xl px-4 py-3 font-mono text-xs text-slate-100"
+         data-controller="clipboard"
+         data-clipboard-text-value="<%= live_gem[:install_command] %>">
+      <span class="truncate select-all"><span class="text-rose-400 mr-1.5">$</span><%= live_gem[:install_command] %></span>
+      <button type="button"
+              data-action="clipboard#copy"
+              class="shrink-0 px-3 py-1 rounded-xl bg-slate-800 hover:bg-slate-700 text-white transition cursor-pointer font-sans font-semibold">
+        <span data-clipboard-target="label">Copy</span>
+      </button>
+    </div>
+
+    <% if live_gem[:authors].present? %>
+      <div class="text-xs text-slate-600">
+        <span class="font-bold text-slate-800">Authors:</span> <%= live_gem[:authors] %>
+      </div>
+    <% end %>
+
+    <div class="pt-4 border-t border-slate-200/70 flex flex-wrap items-center gap-3 text-xs font-bold">
+      <%= link_to "RubyGems.org ↗", live_gem[:rubygems_url], target: "_blank", rel: "noopener noreferrer", class: "text-[#CC342D] hover:underline" %>
+      <% if live_gem[:github_url].present? %>
+        <%= link_to "GitHub Repo ↗", live_gem[:github_url], target: "_blank", rel: "noopener noreferrer", class: "text-slate-700 hover:underline" %>
+      <% end %>
+      <% if live_gem[:official_docs_url].present? %>
+        <%= link_to "Official Docs ↗", live_gem[:official_docs_url], target: "_blank", rel: "noopener noreferrer", class: "text-slate-700 hover:underline" %>
+      <% end %>
+    </div>
+  </div>
+<% end %>

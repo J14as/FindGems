@@ -1,0 +1,170 @@
+<% content_for :title, "#{@ruby_gem.name} — #{@ruby_gem.tagline} | Find Gems" %>
+<% content_for :meta_description, @ruby_gem.tagline %>
+
+<div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-7">
+  <!-- Breadcrumbs -->
+  <nav class="flex items-center gap-2 text-xs font-semibold text-slate-500">
+    <%= link_to "Discover", root_path, class: "hover:text-slate-900 transition" %>
+    <span>/</span>
+    <%= link_to @ruby_gem.category.name, category_path(@ruby_gem.category), class: "hover:text-slate-900 transition" %>
+    <span>/</span>
+    <span class="font-mono text-slate-900"><%= @ruby_gem.name %></span>
+  </nav>
+
+  <!-- Header & Stats Card -->
+  <section class="clay-surface p-6 sm:p-8 space-y-6">
+    <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+      <div class="space-y-2">
+        <div class="flex items-center gap-3 flex-wrap">
+          <h1 class="theme-heading font-mono text-3xl font-extrabold tracking-tight text-slate-900"><%= @ruby_gem.name %></h1>
+          <% if @ruby_gem.latest_version.present? %>
+            <span class="font-mono text-xs font-bold px-3 py-1 rounded-full bg-slate-100 text-slate-700 border border-white shadow-xs">
+              v<%= @ruby_gem.latest_version %>
+            </span>
+          <% end %>
+          <span class="inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold ring-1 ring-inset <%= maintenance_badge_classes(@ruby_gem.maintenance_status) %>">
+            <%= maintenance_label(@ruby_gem.maintenance_status) %>
+          </span>
+        </div>
+        <p class="text-base sm:text-lg text-slate-600"><%= @ruby_gem.tagline %></p>
+      </div>
+
+      <!-- External & Compare Links -->
+      <div class="flex flex-wrap items-center gap-2 shrink-0">
+        <button type="button"
+                data-action="compare#toggle"
+                data-compare-gem="<%= @ruby_gem.slug %>"
+                data-gem-name="<%= @ruby_gem.slug %>"
+                class="clay-pill px-3.5 py-1.5 text-xs font-bold text-slate-700 cursor-pointer">
+          + Compare
+        </button>
+        <% if @ruby_gem.rubygems_url.present? %>
+          <%= link_to @ruby_gem.rubygems_url, target: "_blank", rel: "noopener noreferrer",
+                      class: "clay-pill px-3.5 py-1.5 text-xs font-bold theme-accent-text" do %>
+            RubyGems &nearr;
+          <% end %>
+        <% end %>
+        <% if @ruby_gem.github_url.present? %>
+          <%= link_to @ruby_gem.github_url, target: "_blank", rel: "noopener noreferrer",
+                      class: "clay-pill px-3.5 py-1.5 text-xs font-bold text-slate-700" do %>
+            GitHub &nearr;
+          <% end %>
+        <% end %>
+        <% if @ruby_gem.official_docs_url.present? %>
+          <%= link_to @ruby_gem.official_docs_url, target: "_blank", rel: "noopener noreferrer",
+                      class: "clay-btn-dark px-4 py-1.5 text-xs font-bold" do %>
+            Official Docs &nearr;
+          <% end %>
+        <% end %>
+      </div>
+    </div>
+
+    <!-- Stats Row -->
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-5 border-t border-slate-200/70 text-sm">
+      <div class="clay-inset rounded-2xl p-3.5">
+        <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Total Downloads</div>
+        <div class="mt-1 font-mono font-extrabold text-slate-900"><%= format_downloads(@ruby_gem.downloads_count) %></div>
+      </div>
+      <div class="clay-inset rounded-2xl p-3.5">
+        <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Latest Version</div>
+        <div class="mt-1 font-mono font-extrabold text-slate-900"><%= @ruby_gem.latest_version.presence || "—" %></div>
+      </div>
+      <div class="clay-inset rounded-2xl p-3.5">
+        <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Last Release</div>
+        <div class="mt-1 font-mono font-bold text-slate-900">
+          <%= @ruby_gem.last_release_at ? @ruby_gem.last_release_at.strftime("%b %d, %Y") : "—" %>
+        </div>
+      </div>
+      <div class="clay-inset rounded-2xl p-3.5">
+        <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Category</div>
+        <div class="mt-1 font-bold text-slate-900 truncate">
+          <%= link_to @ruby_gem.category.name, category_path(@ruby_gem.category), class: "hover:text-[#CC342D] transition" %>
+        </div>
+      </div>
+    </div>
+
+    <!-- Install Command -->
+    <% if @ruby_gem.install_command.present? %>
+      <div class="clay-terminal flex items-center justify-between gap-3 rounded-2xl px-4 py-3.5 font-mono text-sm text-slate-100"
+           data-controller="clipboard"
+           data-clipboard-text-value="<%= @ruby_gem.install_command %>">
+        <div class="truncate">
+          <span class="text-rose-400 mr-2">$</span><span class="select-all"><%= @ruby_gem.install_command %></span>
+        </div>
+        <button type="button"
+                data-action="clipboard#copy"
+                class="shrink-0 px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-sans font-bold text-white transition cursor-pointer">
+          <span data-clipboard-target="label">Copy command</span>
+        </button>
+      </div>
+    <% end %>
+
+    <!-- Feature Tags -->
+    <% if @ruby_gem.ordered_feature_tags.any? %>
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="text-xs font-bold text-slate-500 uppercase tracking-wider mr-1">Solves:</span>
+        <% @ruby_gem.ordered_feature_tags.each do |tag| %>
+          <%= link_to tag.name,
+                      gems_path(tag: tag.slug),
+                      class: "theme-tag px-3 py-1 text-xs font-semibold hover:opacity-85 transition" %>
+        <% end %>
+      </div>
+    <% end %>
+  </section>
+
+  <!-- The Problem It Solves -->
+  <section class="clay-surface p-6 sm:p-8 space-y-3">
+    <h2 class="theme-heading text-lg font-extrabold text-slate-900">The Engineering Problem It Solves</h2>
+    <div class="gem-prose">
+      <%= render_markdown(@ruby_gem.problem_solved) %>
+    </div>
+  </section>
+
+  <!-- Rails Built-In Alternative Comparison -->
+  <% if @ruby_gem.rails_builtin_alternative.present? %>
+    <section class="clay-indigo p-6 sm:p-8 space-y-3">
+      <div class="flex items-center gap-2.5 flex-wrap">
+        <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-indigo-600 text-white shadow-xs">
+          Rails Built-In Alternative
+        </span>
+        <h2 class="theme-heading text-lg font-extrabold text-slate-900">Do You Even Need This Gem?</h2>
+      </div>
+      <div class="gem-prose">
+        <%= render_markdown(@ruby_gem.rails_builtin_alternative) %>
+      </div>
+    </section>
+  <% end %>
+
+  <!-- 5-Minute Setup & Documentation Guide -->
+  <% if @ruby_gem.quick_start_guide.present? %>
+    <section class="clay-surface p-6 sm:p-8 space-y-3">
+      <h2 class="theme-heading text-lg font-extrabold text-slate-900">5-Minute Setup &amp; Quick-Start Guide</h2>
+      <div class="gem-prose">
+        <%= render_markdown(@ruby_gem.quick_start_guide) %>
+      </div>
+    </section>
+  <% end %>
+
+  <!-- When to Use vs. Alternatives -->
+  <% if @ruby_gem.when_to_use.present? %>
+    <section class="clay-surface p-6 sm:p-8 space-y-3">
+      <h2 class="theme-heading text-lg font-extrabold text-slate-900">When to Use vs. Alternatives &amp; Trade-Offs</h2>
+      <div class="gem-prose">
+        <%= render_markdown(@ruby_gem.when_to_use) %>
+      </div>
+    </section>
+  <% end %>
+
+  <!-- Related Gems -->
+  <% if @related_gems.any? %>
+    <section class="space-y-4 pt-2">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-extrabold text-slate-900">More in <%= @ruby_gem.category.name %></h2>
+        <%= link_to "View all", category_path(@ruby_gem.category), class: "text-xs font-bold text-[#CC342D] hover:underline" %>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <%= render partial: "gems/gem_card", collection: @related_gems, as: :ruby_gem %>
+      </div>
+    </section>
+  <% end %>
+</div>

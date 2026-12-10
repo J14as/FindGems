@@ -1,0 +1,15 @@
+<div id="rubygems_fetch_panel">
+  <% if result.success? %>
+    <div class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-900 space-y-1">
+      <div class="font-bold">Fetched live RubyGems.org metadata for <span class="font-mono"><%= result.data[:name] %></span></div>
+      <div class="font-mono text-emerald-800">
+        Version: v<%= result.data[:latest_version] %> &middot;
+        Downloads: <%= number_with_delimiter(result.data[:downloads_count]) %>
+      </div>
+    </div>
+  <% else %>
+    <div class="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800 font-medium">
+      <%= result.error %>
+    </div>
+  <% end %>
+</div>
