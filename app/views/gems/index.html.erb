@@ -26,9 +26,6 @@
                         turbo_action: "advance"
                       },
                       class: "space-y-4" do |f| %>
-          <%= hidden_field_tag :category, @selected_category.slug if @selected_category %>
-          <%= hidden_field_tag :tag, @selected_tag.slug if @selected_tag %>
-
           <div class="clay-inset relative flex items-center transition">
             <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-4 text-slate-400">
               <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -38,16 +35,22 @@
 
             <%= f.search_field :q,
                                value: @query,
-                               placeholder: "Try 'N+1 query detection', 'pagy', 'rate limiting', 'PDF export', 'stripe'...",
+                               placeholder: "Try 'payment gateway', 'N+1 query detection', 'pretty_irb', 'pagy', 'PDF export'...",
                                autocomplete: "off",
                                aria: { label: "Search RubyGems by feature, engineering problem, or gem name" },
                                data: {
                                  search_target: "input",
                                  action: "input->search#search"
                                },
-                               class: "block w-full bg-transparent pl-12 pr-24 py-4 text-sm sm:text-base text-slate-900 placeholder:text-slate-400 focus:outline-none" %>
+                               class: "block w-full bg-transparent pl-12 pr-28 py-4 text-sm sm:text-base text-slate-900 placeholder:text-slate-400 focus:outline-none" %>
 
             <div class="absolute inset-y-0 right-0 flex items-center gap-2 pr-3">
+              <span data-search-target="spinner" class="hidden inline-flex items-center gap-1.5 text-xs font-semibold theme-accent-text">
+                <svg class="w-4 h-4 animate-spin" viewBox="0 0 24 24" fill="none">
+                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
+                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+                </svg>
+              </span>
               <% if @query.present? %>
                 <button type="button"
                         data-action="search#clear"
@@ -91,12 +94,12 @@
         <div class="mt-5 flex flex-wrap items-center justify-center gap-2 text-xs">
           <span class="text-slate-500 font-semibold mr-1">Quick searches:</span>
           <% [
+            "payment gateway",
             "N+1 query detection",
             "background jobs",
             "rate limiting",
             "PDF generation",
             "pagy",
-            "full-text search",
             "authorization"
           ].each do |problem| %>
             <%= link_to problem,
@@ -110,30 +113,29 @@
   </div>
 </section>
 
-<!-- Category Navigation & Results -->
+<!-- Category Navigation & Results inside Turbo Frame -->
 <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-  <!-- Category Filter Pills -->
-  <div class="flex items-center gap-2.5 overflow-x-auto pb-4 mb-4">
-    <%= link_to gems_path(q: @query.presence, sort: @sort, active_only: (@active_only ? "1" : nil), with_rails_alt: (@with_rails_alt ? "1" : nil)),
-                data: { turbo_frame: "gem_results", turbo_action: "advance" },
-                class: "shrink-0 inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold transition #{@selected_category.nil? ? 'clay-btn-dark' : 'clay-pill text-slate-700'}" do %>
-      <span>All Categories</span>
-    <% end %>
-
-    <% @categories.each do |cat| %>
-      <% active = @selected_category&.id == cat.id %>
-      <%= link_to gems_path(category: cat.slug, q: @query.presence, sort: @sort, active_only: (@active_only ? "1" : nil), with_rails_alt: (@with_rails_alt ? "1" : nil)),
-                  data: { turbo_frame: "gem_results", turbo_action: "advance" },
-                  class: "shrink-0 inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold transition #{active ? 'clay-btn-ruby' : 'clay-pill text-slate-700'}" do %>
-        <%= category_icon_svg(cat.icon, classes: "w-3.5 h-3.5") %>
-        <span><%= cat.name %></span>
-        <span class="font-mono text-[11px] opacity-80">(<%= cat.attributes["ruby_gems_count"].to_i %>)</span>
-      <% end %>
-    <% end %>
-  </div>
-
-  <!-- Turbo Frame Results -->
   <%= turbo_frame_tag "gem_results" do %>
+    <!-- Category Filter Pills -->
+    <div class="flex items-center gap-2.5 overflow-x-auto pb-4 mb-4">
+      <%= link_to gems_path(q: @query.presence, sort: @sort, active_only: (@active_only ? "1" : nil), with_rails_alt: (@with_rails_alt ? "1" : nil)),
+                  data: { turbo_frame: "gem_results", turbo_action: "advance" },
+                  class: "shrink-0 inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold transition #{@selected_category.nil? ? 'clay-btn-dark' : 'clay-pill text-slate-700'}" do %>
+        <span>All Categories</span>
+      <% end %>
+
+      <% @categories.each do |cat| %>
+        <% active = @selected_category&.id == cat.id %>
+        <%= link_to gems_path(category: cat.slug, q: @query.presence, sort: @sort, active_only: (@active_only ? "1" : nil), with_rails_alt: (@with_rails_alt ? "1" : nil)),
+                    data: { turbo_frame: "gem_results", turbo_action: "advance" },
+                    class: "shrink-0 inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold transition #{active ? 'clay-btn-ruby' : 'clay-pill text-slate-700'}" do %>
+          <%= category_icon_svg(cat.icon, classes: "w-3.5 h-3.5") %>
+          <span><%= cat.name %></span>
+          <span class="font-mono text-[11px] opacity-80">(<%= cat.attributes["ruby_gems_count"].to_i %>)</span>
+        <% end %>
+      <% end %>
+    </div>
+
     <% total_matches = @ruby_gems.size + @live_gems.size %>
     <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
       <div class="flex items-center gap-2.5 flex-wrap">
@@ -200,7 +202,7 @@
         </div>
         <h3 class="theme-heading text-base font-extrabold text-slate-900">No gems matched that filter</h3>
         <p class="mt-1.5 text-sm text-slate-600">
-          Try broader keywords (like <span class="font-mono text-slate-800">N+1</span>, <span class="font-mono text-slate-800">jobs</span>, or <span class="font-mono text-slate-800">PDF</span>) or browse all categories.
+          Try broader keywords (like <span class="font-mono text-slate-800">payment</span>, <span class="font-mono text-slate-800">N+1</span>, <span class="font-mono text-slate-800">jobs</span>, or <span class="font-mono text-slate-800">PDF</span>) or browse all categories.
         </p>
         <div class="mt-6 flex items-center justify-center gap-3">
           <%= link_to "Browse all gems",

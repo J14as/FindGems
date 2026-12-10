@@ -31,8 +31,8 @@ class GemsController < ApplicationController
       associations: [ :category, :feature_tags ]
     ).call
 
-    @live_gems = if @query.present? && @selected_category.nil? && @selected_tag.nil? && !@with_rails_alt
-      RubygemsSyncService.search_live(@query, exclude_names: @ruby_gems.map(&:name), limit: 12)
+    @live_gems = if @query.present? && !@with_rails_alt
+      RubygemsSyncService.search_live(@query, exclude_names: @ruby_gems.map(&:name), limit: 12, sort: @sort)
     else
       []
     end

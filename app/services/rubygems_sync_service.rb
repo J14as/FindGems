@@ -30,39 +30,102 @@ class RubygemsSyncService
     Result.new(success?: false, error: "Failed to reach RubyGems.org: #{e.message}")
   end
 
-  def self.search_live(raw_query, exclude_names: [], limit: 12)
+  def self.search_live(raw_query, exclude_names: [], limit: 12, sort: "featured")
     query = raw_query.to_s.strip.squeeze(" ")
     return [] if query.length < 2
 
     excluded = exclude_names.map { |n| n.to_s.downcase }
-    cache_key = "rubygems_live_search/#{query.downcase}"
+    cache_key = "rubygems_live_search/v2/#{query.downcase}"
 
-    results = Rails.cache.fetch(cache_key, expires_in: 10.minutes) do
-      uri = URI("#{SEARCH_API_URL}?query=#{CGI.escape(query)}")
-      response = perform_get(uri)
-      if response.is_a?(Net::HTTPSuccess)
-        payload = JSON.parse(response.body)
-        Array(payload).first(30).map { |item| extract_metadata(item["name"], item) }
-      else
-        []
-      end
+    results = Rails.cache.read(cache_key)
+
+    if results.nil?
+      results = fetch_live_search_results(query)
+      # Only cache non-empty successful responses so transient timeouts never stick
+      Rails.cache.write(cache_key, results, expires_in: 10.minutes) if results.any?
     end
 
-    results.reject { |item| excluded.include?(item[:name].to_s.downcase) }.first(limit)
+    filtered = results.reject { |item| excluded.include?(item[:name].to_s.downcase) }
+    sort_live_results(filtered, query, sort).first(limit)
   rescue StandardError => e
     Rails.logger.warn("[RubygemsSyncService.search_live] #{e.class}: #{e.message}")
     []
   end
 
+  def self.fetch_live_search_results(query)
+    exact_thread = if query.match?(/\A[a-z0-9_.\-]+\z/i)
+      Thread.new { fetch_metadata(query) }
+    end
+
+    search_items = query_search_endpoint(query)
+
+    # For multi-word queries that return very few hits, broaden to longest meaningful token
+    if search_items.size < 3 && query.include?(" ")
+      keywords = query.split(/\s+/).map { |w| w.gsub(/[^a-z0-9_.\-]/i, "") }.select { |w| w.length >= 4 }
+      primary_kw = keywords.max_by(&:length)
+      if primary_kw.present? && primary_kw.downcase != query.downcase
+        extra = query_search_endpoint(primary_kw)
+        seen = search_items.to_h { |item| [ item[:name].to_s.downcase, true ] }
+        extra.each do |item|
+          key = item[:name].to_s.downcase
+          next if seen[key]
+
+          seen[key] = true
+          search_items << item
+        end
+      end
+    end
+
+    if exact_thread
+      exact_result = exact_thread.value
+      if exact_result.success?
+        exact_item = exact_result.data
+        unless search_items.any? { |i| i[:name].to_s.casecmp?(exact_item[:name].to_s) }
+          search_items.unshift(exact_item)
+        end
+      end
+    end
+
+    search_items
+  end
+
+  def self.query_search_endpoint(query)
+    uri = URI("#{SEARCH_API_URL}?query=#{CGI.escape(query)}")
+    response = perform_get(uri)
+    return [] unless response.is_a?(Net::HTTPSuccess)
+
+    payload = JSON.parse(response.body)
+    Array(payload).first(30).map { |item| extract_metadata(item["name"], item) }
+  rescue StandardError => e
+    Rails.logger.warn("[RubygemsSyncService.query_search_endpoint] #{query}: #{e.class}: #{e.message}")
+    []
+  end
+
+  def self.sort_live_results(items, query, sort)
+    q_down = query.downcase
+    case sort.to_s
+    when "recent"
+      items.sort_by { |g| [ g[:last_release_at]&.to_i || 0, g[:downloads_count].to_i ] }.reverse
+    when "downloads"
+      items.sort_by { |g| g[:downloads_count].to_i }.reverse
+    else
+      items.sort_by do |g|
+        name_down = g[:name].to_s.downcase
+        exact = name_down == q_down ? 2 : (name_down.start_with?(q_down) ? 1 : 0)
+        [ exact, g[:downloads_count].to_i ]
+      end.reverse
+    end
+  end
+
   def self.perform_get(uri)
     http = Net::HTTP.new(uri.host, uri.port)
     http.use_ssl = true
-    http.open_timeout = 4
-    http.read_timeout = 6
+    http.open_timeout = 8
+    http.read_timeout = 14
 
     request = Net::HTTP::Get.new(uri.request_uri)
     request["Accept"] = "application/json"
-    request["User-Agent"] = "FindGems/1.0 (https://github.com/find-gems)"
+    request["User-Agent"] = "FindGems/1.0 (https://github.com/J14as/FindGems)"
 
     http.request(request)
   end

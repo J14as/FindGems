@@ -45,6 +45,18 @@ categories_data = [
     slug: "file-uploads-pdf-generation",
     icon: "document",
     description: "Direct-to-S3 streaming file uploads, background image processing, and headless Chromium or wkhtmltopdf PDF rendering."
+  },
+  {
+    name: "Payments & Billing",
+    slug: "payments-billing",
+    icon: "credit-card",
+    description: "Payment gateway integrations, SaaS subscriptions, Stripe/Paddle checkout flows, webhooks, and multi-currency money math."
+  },
+  {
+    name: "Pagination, Testing & Dev Tools",
+    slug: "pagination-testing-dev-tools",
+    icon: "wrench",
+    description: "Ultra-fast pagination, RSpec testing suites, factories, and interactive Rails debugging consoles."
   }
 ]
 
@@ -1096,6 +1108,326 @@ seed_gem!(
     "PDF export" => 98,
     "HTML to PDF" => 96,
     "headless browser screenshots" => 92
+  }
+)
+
+# --- Payments & Billing ---
+seed_gem!(
+  category: categories["payments-billing"],
+  attrs: {
+    name: "pay",
+    tagline: "Unified Rails payments & subscriptions engine for Stripe, Paddle, Braintree, and Lemon Squeezy.",
+    install_command: "bundle add pay",
+    latest_version: "10.0.0",
+    downloads_count: 2_800_000,
+    last_release_at: 1.month.ago,
+    maintenance_status: :active,
+    featured: true,
+    rubygems_url: "https://rubygems.org/gems/pay",
+    github_url: "https://github.com/pay-rails/pay",
+    official_docs_url: "https://github.com/pay-rails/pay#readme",
+    problem_solved: <<~MD,
+      Wiring up a payment gateway manually with raw SDKs requires building database tables for customers, payment methods, subscriptions, invoices, and idempotent webhook handlers from scratch.
+
+      `pay` mounts directly into your Rails models (`pay_customer`), syncing Stripe, Paddle, Braintree, and Lemon Squeezy subscriptions, checkout sessions, and webhooks cleanly into ActiveRecord.
+    MD
+    quick_start_guide: <<~MD,
+      ```bash
+      bin/rails pay:install:migrations
+      bin/rails db:migrate
+      ```
+      ```ruby
+      class User < ApplicationRecord
+        pay_customer
+      end
+
+      user.set_payment_processor :stripe
+      checkout = user.payment_processor.checkout(mode: "subscription", line_items: "price_123")
+      redirect_to checkout.url, allow_other_host: true
+      ```
+    MD
+    when_to_use: <<~MD,
+      - **Best Rails-native choice** for SaaS subscriptions, customer billing portals, and multi-gateway checkout (`Stripe`, `Paddle`, `Braintree`, `Lemon Squeezy`).
+      - **Choose raw `stripe`** if you have a bespoke marketplace/Connect architecture that doesn't map to Pay's subscription schema.
+    MD
+    rails_builtin_alternative: <<~MD
+      Rails has no built-in payment gateway or billing abstraction. `pay` is the standard Rails community engine sitting on top of official payment gateway SDKs.
+    MD
+  },
+  tags: {
+    "payment gateway" => 100,
+    "Stripe subscriptions" => 98,
+    "SaaS billing" => 96,
+    "payment webhooks" => 90
+  }
+)
+
+seed_gem!(
+  category: categories["payments-billing"],
+  attrs: {
+    name: "stripe",
+    tagline: "Official Stripe Ruby SDK for payments, Checkout, Connect marketplaces, and webhooks.",
+    install_command: "bundle add stripe",
+    latest_version: "13.0.0",
+    downloads_count: 95_000_000,
+    last_release_at: 2.weeks.ago,
+    maintenance_status: :active,
+    featured: true,
+    rubygems_url: "https://rubygems.org/gems/stripe",
+    github_url: "https://github.com/stripe/stripe-ruby",
+    official_docs_url: "https://docs.stripe.com/api?lang=ruby",
+    problem_solved: <<~MD,
+      Accepting global credit cards, Apple Pay, SEPA, and marketplace payouts safely requires PCI-compliant tokenization, idempotency keys, and cryptographic webhook signature verification.
+
+      `stripe` is the official Ruby client maintained by Stripe for PaymentIntents, Checkout Sessions, Stripe Connect, Billing, and `Stripe::Webhook.construct_event`.
+    MD
+    quick_start_guide: <<~MD,
+      ```ruby
+      # config/initializers/stripe.rb
+      Stripe.api_key = ENV.fetch("STRIPE_SECRET_KEY")
+
+      session = Stripe::Checkout::Session.create(
+        mode: "payment",
+        line_items: [{ price: "price_123", quantity: 1 }],
+        success_url: checkout_success_url,
+        cancel_url: pricing_url
+      )
+      ```
+    MD
+    when_to_use: <<~MD,
+      - **Use `stripe` directly** for one-off Checkout payments, Stripe Connect multi-party payouts, or full API control.
+      - **Pair with `pay`** if you want prebuilt ActiveRecord subscription tables and webhook syncing.
+    MD
+    rails_builtin_alternative: <<~MD
+      Rails has no built-in payment processing SDK; `stripe` is the canonical direct dependency for Stripe payment gateway integrations.
+    MD
+  },
+  tags: {
+    "payment gateway" => 98,
+    "Stripe API" => 100,
+    "checkout payments" => 95,
+    "marketplace payouts" => 88
+  }
+)
+
+seed_gem!(
+  category: categories["payments-billing"],
+  attrs: {
+    name: "activemerchant",
+    tagline: "Unified Ruby payment gateway abstraction supporting dozens of global merchant processors.",
+    install_command: "bundle add activemerchant",
+    latest_version: "1.140.0",
+    downloads_count: 38_000_000,
+    last_release_at: 2.months.ago,
+    maintenance_status: :active,
+    featured: false,
+    rubygems_url: "https://rubygems.org/gems/activemerchant",
+    github_url: "https://github.com/activemerchant/active_merchant",
+    official_docs_url: "https://github.com/activemerchant/active_merchant#readme",
+    problem_solved: <<~MD,
+      Enterprise e-commerce platforms and regional merchants often must integrate legacy or country-specific payment gateways (Authorize.Net, CyberSource, Adyen, Payflow, Worldpay) behind one consistent API.
+
+      Extracted from Shopify, `activemerchant` provides a unified `authorize`, `capture`, `purchase`, and `refund` interface across dozens of payment gateways.
+    MD
+    quick_start_guide: <<~MD,
+      ```ruby
+      gateway = ActiveMerchant::Billing::StripeGateway.new(login: ENV["STRIPE_SECRET_KEY"])
+      response = gateway.purchase(1999, credit_card, currency: "USD")
+
+      if response.success?
+        order.mark_paid!(response.authorization)
+      end
+      ```
+    MD
+    when_to_use: <<~MD,
+      - **Use `activemerchant`** when your app must support multiple regional or legacy merchant gateways through a single Ruby interface.
+      - **Prefer `pay` or `stripe`** if you only use Stripe/Paddle and want modern Checkout + SCA/3DS flows.
+    MD
+    rails_builtin_alternative: <<~MD
+      Rails has no built-in payment gateway adapter; `activemerchant` remains the classic multi-gateway abstraction in Ruby.
+    MD
+  },
+  tags: {
+    "payment gateway" => 99,
+    "multi-gateway payments" => 96,
+    "credit card processing" => 92,
+    "merchant billing" => 88
+  }
+)
+
+seed_gem!(
+  category: categories["payments-billing"],
+  attrs: {
+    name: "money-rails",
+    tagline: "Integer-cents Money value objects and multi-currency helpers for ActiveRecord.",
+    install_command: "bundle add money-rails",
+    latest_version: "1.15.0",
+    downloads_count: 29_000_000,
+    last_release_at: 3.months.ago,
+    maintenance_status: :active,
+    featured: false,
+    rubygems_url: "https://rubygems.org/gems/money-rails",
+    github_url: "https://github.com/RubyMoney/money-rails",
+    official_docs_url: "https://github.com/RubyMoney/money-rails#readme",
+    problem_solved: <<~MD,
+      Storing prices as floats causes subtle IEEE-754 rounding bugs (`0.1 + 0.2 != 0.3`), and mixing USD, EUR, or JPY (zero-decimal currency!) breaks naive `/ 100.0` formatting.
+
+      `money-rails` integrates the `Money` gem into ActiveRecord with `monetize :price_cents`, accurate currency-aware formatting, and safe exchange math.
+    MD
+    quick_start_guide: <<~MD,
+      ```ruby
+      class Product < ApplicationRecord
+        monetize :price_cents
+      end
+
+      product = Product.new(price: Money.from_amount(29.99, "USD"))
+      product.price.format # => "$29.99"
+      ```
+    MD
+    when_to_use: <<~MD,
+      - **Use `money-rails`** on every billing, invoice, or e-commerce Rails app dealing with currency formatting or multi-currency arithmetic.
+    MD
+    rails_builtin_alternative: <<~MD
+      Rails has `number_to_currency` for display and SQL `decimal` columns, but no currency-safe `Money` value object that prevents adding USD to EUR by mistake.
+    MD
+  },
+  tags: {
+    "currency handling" => 100,
+    "payment math" => 92,
+    "multi-currency pricing" => 94,
+    "billing & invoicing" => 88
+  }
+)
+
+# --- Pagination, Testing & Dev Tools ---
+seed_gem!(
+  category: categories["pagination-testing-dev-tools"],
+  attrs: {
+    name: "pagy",
+    tagline: "Fastest, lowest-memory agnostic pagination gem for Rails and Ruby.",
+    install_command: "bundle add pagy",
+    latest_version: "9.3.0",
+    downloads_count: 49_000_000,
+    last_release_at: 2.weeks.ago,
+    maintenance_status: :active,
+    featured: true,
+    rubygems_url: "https://rubygems.org/gems/pagy",
+    github_url: "https://github.com/ddnexus/pagy",
+    official_docs_url: "https://ddnexus.github.io/pagy/",
+    problem_solved: <<~MD,
+      Older pagination gems monkey-patch ActiveRecord relations and allocate dozens of objects per page link, adding noticeable GC pressure on busy index endpoints.
+
+      `pagy` uses pure, zero-monkey-patch Ruby and minimal allocations—rendering pagination metadata and links up to 40x faster than legacy alternatives, with built-in Turbo/keyset/overflow extras.
+    MD
+    quick_start_guide: <<~MD,
+      ```ruby
+      # app/controllers/application_controller.rb
+      include Pagy::Backend
+
+      # app/controllers/posts_controller.rb
+      def index
+        @pagy, @posts = pagy(Post.order(created_at: :desc), limit: 25)
+      end
+      ```
+    MD
+    when_to_use: <<~MD,
+      - **Default pagination choice** for modern Rails 7/8 apps, Turbo Frames, and JSON APIs.
+    MD
+    rails_builtin_alternative: <<~MD
+      Rails does not ship a built-in pagination helper (`limit`/`offset` only). `pagy` is the lightest, fastest drop-in solution.
+    MD
+  },
+  tags: {
+    "pagination" => 100,
+    "infinite scroll" => 90,
+    "keyset pagination" => 92,
+    "low memory performance" => 85
+  }
+)
+
+seed_gem!(
+  category: categories["pagination-testing-dev-tools"],
+  attrs: {
+    name: "rspec-rails",
+    tagline: "Expressive behavior-driven testing framework for Rails models, requests, and system specs.",
+    install_command: "bundle add rspec-rails --group development,test",
+    latest_version: "7.1.0",
+    downloads_count: 185_000_000,
+    last_release_at: 1.month.ago,
+    maintenance_status: :active,
+    featured: true,
+    rubygems_url: "https://rubygems.org/gems/rspec-rails",
+    github_url: "https://github.com/rspec/rspec-rails",
+    official_docs_url: "https://rspec.info/",
+    problem_solved: <<~MD,
+      Teams wanting expressive `describe` / `context` / `it` test organization, composable matchers, and built-in mocking/stubbing often prefer RSpec's DSL over Minitest assertions.
+    MD
+    quick_start_guide: <<~MD,
+      ```bash
+      bin/rails generate rspec:install
+      bundle exec rspec
+      ```
+    MD
+    when_to_use: <<~MD,
+      - **Use `rspec-rails`** if your team prefers BDD specs, shared contexts, and `rspec-mocks`.
+      - **Stick with Rails' built-in Minitest** if you prefer faster boot times and standard Ruby syntax.
+    MD
+    rails_builtin_alternative: <<~MD
+      Rails ships **Minitest** out of the box (`bin/rails test`) with parallel test execution, fixtures, and ActionDispatch integration tests.
+    MD
+  },
+  tags: {
+    "automated testing" => 100,
+    "BDD specs" => 96,
+    "request specs" => 90,
+    "test mocking" => 88
+  }
+)
+
+seed_gem!(
+  category: categories["pagination-testing-dev-tools"],
+  attrs: {
+    name: "factory_bot_rails",
+    tagline: "Maintainable, composable test data factories replacing static YAML fixtures.",
+    install_command: "bundle add factory_bot_rails --group development,test",
+    latest_version: "6.4.4",
+    downloads_count: 162_000_000,
+    last_release_at: 3.months.ago,
+    maintenance_status: :active,
+    featured: false,
+    rubygems_url: "https://rubygems.org/gems/factory_bot_rails",
+    github_url: "https://github.com/thoughtbot/factory_bot_rails",
+    official_docs_url: "https://github.com/thoughtbot/factory_bot/blob/main/GETTING_STARTED.md",
+    problem_solved: <<~MD,
+      Global YAML fixtures become brittle in large apps where tests mutate shared rows or need valid complex object graphs with traits and sequences.
+
+      `factory_bot_rails` defines clean Ruby factories (`create(:user, :admin)`) with `build`, `build_stubbed`, traits, and automatic sequences.
+    MD
+    quick_start_guide: <<~MD,
+      ```ruby
+      FactoryBot.define do
+        factory :user do
+          sequence(:email_address) { |n| "dev\#{n}@example.com" }
+          password { "password123" }
+
+          trait :admin do
+            admin { true }
+          end
+        end
+      end
+      ```
+    MD
+    when_to_use: <<~MD,
+      - **Use `factory_bot_rails`** when object graphs vary heavily per test; prefer `build_stubbed` where DB writes aren't needed.
+    MD
+    rails_builtin_alternative: <<~MD
+      Rails ships YAML **fixtures** (`test/fixtures/*.yml`) which load once per suite and run significantly faster than `FactoryBot.create` on large suites.
+    MD
+  },
+  tags: {
+    "test data factories" => 100,
+    "automated testing" => 92,
+    "test fixtures alternative" => 90
   }
 )
 

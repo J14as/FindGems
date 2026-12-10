@@ -45,6 +45,8 @@ class GemsFlowTest < ActionDispatch::IntegrationTest
 
   test "search displays live RubyGems.org results for uncurated gems" do
     Rails.cache.clear
+    stub_request(:get, "https://rubygems.org/api/v1/gems/pagy.json")
+      .to_return(status: 404)
     stub_request(:get, "https://rubygems.org/api/v1/search.json?query=pagy")
       .to_return(
         status: 200,
@@ -86,6 +88,8 @@ class GemsFlowTest < ActionDispatch::IntegrationTest
   end
 
   test "empty search shows helpful empty state" do
+    stub_request(:get, "https://rubygems.org/api/v1/gems/nonexistent-quantum-gem.json")
+      .to_return(status: 404)
     stub_request(:get, "https://rubygems.org/api/v1/search.json?query=nonexistent-quantum-gem")
       .to_return(status: 200, body: [].to_json)
 

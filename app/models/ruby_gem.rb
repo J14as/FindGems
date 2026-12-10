@@ -68,6 +68,13 @@ class RubyGem < ApplicationRecord
     like_pattern = conn.quote("%#{sanitize_sql_like(query)}%")
     tsquery_sql = "websearch_to_tsquery('english', #{quoted_query})"
 
+    tokens = query.downcase.scan(/[a-z0-9]+/).select { |t| t.length >= 3 }.uniq
+    or_tsquery_sql = if tokens.size > 1
+      "to_tsquery('english', #{conn.quote(tokens.map { |t| "#{t}:*" }.join(' | '))})"
+    else
+      tsquery_sql
+    end
+
     tag_exact_sql = "MAX(CASE WHEN LOWER(feature_tags.name) = LOWER(#{quoted_query}) THEN 120 + gem_features.relevance_score ELSE 0 END)"
     tag_partial_sql = "MAX(CASE WHEN feature_tags.name ILIKE #{like_pattern} THEN 60 + gem_features.relevance_score ELSE 0 END)"
     tag_trgm_sql = "COALESCE(MAX(similarity(feature_tags.name, #{quoted_query})), 0) * 50"
@@ -78,7 +85,7 @@ class RubyGem < ApplicationRecord
     problem_partial_sql = "CASE WHEN ruby_gems.problem_solved ILIKE #{like_pattern} THEN 15 ELSE 0 END"
     builtin_partial_sql = "CASE WHEN COALESCE(ruby_gems.rails_builtin_alternative, '') ILIKE #{like_pattern} THEN 12 ELSE 0 END"
 
-    fts_rank_sql = "COALESCE(ts_rank_cd(ruby_gems.search_vector, #{tsquery_sql}), 0) * 45"
+    fts_rank_sql = "COALESCE(ts_rank_cd(ruby_gems.search_vector, #{tsquery_sql}), 0) * 50 + COALESCE(ts_rank_cd(ruby_gems.search_vector, #{or_tsquery_sql}), 0) * 15"
     trgm_rank_sql = "GREATEST(similarity(ruby_gems.name, #{quoted_query}) * 35, similarity(ruby_gems.tagline, #{quoted_query}) * 25)"
 
     total_rank_sql = <<~SQL.squish
@@ -98,6 +105,7 @@ class RubyGem < ApplicationRecord
 
     where_sql = <<~SQL.squish
       ruby_gems.search_vector @@ #{tsquery_sql}
+      OR ruby_gems.search_vector @@ #{or_tsquery_sql}
       OR ruby_gems.name ILIKE #{like_pattern}
       OR ruby_gems.tagline ILIKE #{like_pattern}
       OR ruby_gems.problem_solved ILIKE #{like_pattern}

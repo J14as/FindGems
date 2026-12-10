@@ -77,7 +77,7 @@ class RubyGemTest < ActiveSupport::TestCase
     assert_includes n1_results, "prosopite"
 
     dup_results = RubyGem.search_by_feature("prevent duplicate jobs").map(&:name)
-    assert_equal [ "good_job" ], dup_results
+    assert_equal "good_job", dup_results.first
   end
 
   test "search_by_feature matches rails_builtin_alternative text" do

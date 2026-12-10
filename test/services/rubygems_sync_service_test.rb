@@ -77,6 +77,8 @@ class RubygemsSyncServiceTest < ActiveSupport::TestCase
       }
     ]
 
+    stub_request(:get, "https://rubygems.org/api/v1/gems/pagination.json")
+      .to_return(status: 404, body: "Not found")
     stub_request(:get, "https://rubygems.org/api/v1/search.json?query=pagination")
       .to_return(status: 200, body: api_payload.to_json)
 
@@ -84,5 +86,38 @@ class RubygemsSyncServiceTest < ActiveSupport::TestCase
     assert_equal [ "pagy" ], results.map { |g| g[:name] }
     assert_equal "43.8.9", results.first[:latest_version]
     assert_equal "https://github.com/ddnexus/pagy", results.first[:github_url]
+  end
+
+  test "search_live resolves exact gem via gems endpoint even if search.json returns empty or times out" do
+    Rails.cache.clear
+    stub_request(:get, "https://rubygems.org/api/v1/gems/pretty_irb.json")
+      .to_return(
+        status: 200,
+        body: {
+          name: "pretty_irb",
+          version: "0.1.4",
+          downloads: 1384,
+          info: "An enhanced interactive Ruby shell",
+          authors: "Jayesh"
+        }.to_json
+      )
+    stub_request(:get, "https://rubygems.org/api/v1/search.json?query=pretty_irb")
+      .to_timeout
+
+    results = RubygemsSyncService.search_live("pretty_irb")
+    assert_equal [ "pretty_irb" ], results.map { |g| g[:name] }
+    assert_equal "0.1.4", results.first[:latest_version]
+  end
+
+  test "search_live does not cache transient empty failures" do
+    Rails.cache.clear
+    stub_request(:get, "https://rubygems.org/api/v1/gems/transient_gem.json")
+      .to_return(status: 404)
+    stub_request(:get, "https://rubygems.org/api/v1/search.json?query=transient_gem")
+      .to_timeout.then
+      .to_return(status: 200, body: [ { name: "transient_gem", version: "1.0.0", downloads: 500 } ].to_json)
+
+    assert_equal [], RubygemsSyncService.search_live("transient_gem")
+    assert_equal [ "transient_gem" ], RubygemsSyncService.search_live("transient_gem").map { |g| g[:name] }
   end
 end
