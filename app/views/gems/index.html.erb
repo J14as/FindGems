@@ -35,7 +35,7 @@
 
             <%= f.search_field :q,
                                value: @query,
-                               placeholder: "Try 'payment gateway', 'N+1 query detection', 'pretty_irb', 'pagy', 'PDF export'...",
+                               placeholder: "Ask anything (e.g., 'Need to integrate LLM models', 'payment gateway', 'pretty_irb')...",
                                autocomplete: "off",
                                aria: { label: "Search RubyGems by feature, engineering problem, or gem name" },
                                data: {
@@ -92,15 +92,15 @@
 
         <!-- Popular Problem Pills -->
         <div class="mt-5 flex flex-wrap items-center justify-center gap-2 text-xs">
-          <span class="text-slate-500 font-semibold mr-1">Quick searches:</span>
+          <span class="text-slate-500 font-semibold mr-1">Try asking:</span>
           <% [
+            "Need to integrate LLM models",
             "payment gateway",
             "N+1 query detection",
             "background jobs",
             "rate limiting",
             "PDF generation",
-            "pagy",
-            "authorization"
+            "pretty_irb"
           ].each do |problem| %>
             <%= link_to problem,
                         gems_path(q: problem),
@@ -171,6 +171,18 @@
         <% end %>
       <% end %>
     </div>
+
+    <% if @query.present? && @intent&.natural_language? && (@intent.core_tokens.any? || @intent.expanded_tokens.any?) %>
+      <div class="mb-5 flex flex-wrap items-center gap-2 text-xs">
+        <span class="text-slate-500 font-semibold">Understood intent:</span>
+        <% (@intent.core_tokens + @intent.expanded_tokens).uniq.first(6).each do |kw| %>
+          <%= link_to kw,
+                      gems_path(q: kw),
+                      data: { turbo_frame: "gem_results", turbo_action: "advance" },
+                      class: "theme-tag px-2.5 py-0.5 font-mono text-[11px] font-semibold hover:opacity-80" %>
+        <% end %>
+      </div>
+    <% end %>
 
     <% if @ruby_gems.any? %>
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">

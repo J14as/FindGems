@@ -87,6 +87,31 @@ class GemsFlowTest < ActionDispatch::IntegrationTest
     assert_match(/Live RubyGems\.org Data/, response.body)
   end
 
+  test "natural language LLM query understands intent and surfaces live RubyGems.org gems" do
+    Rails.cache.clear
+    stub_request(:get, %r{https://rubygems\.org/api/v1/gems/.*\.json})
+      .to_return(status: 404)
+    stub_request(:get, "https://rubygems.org/api/v1/search.json?query=llm")
+      .to_return(
+        status: 200,
+        body: [
+          {
+            name: "ruby_llm",
+            version: "2.2.3",
+            downloads: 950_000,
+            info: "One delightful Ruby way to work with AI and LLMs."
+          }
+        ].to_json
+      )
+    stub_request(:get, %r{https://rubygems\.org/api/v1/search\.json\?query=(openai|anthropic|langchain)})
+      .to_return(status: 200, body: [].to_json)
+
+    get gems_path(q: "Need to Integrate LLM models"), headers: { "Turbo-Frame" => "gem_results" }
+    assert_response :success
+    assert_match(/Understood intent/, response.body)
+    assert_select "a", text: "ruby_llm"
+  end
+
   test "empty search shows helpful empty state" do
     stub_request(:get, "https://rubygems.org/api/v1/gems/nonexistent-quantum-gem.json")
       .to_return(status: 404)

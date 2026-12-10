@@ -3,6 +3,7 @@ class GemsController < ApplicationController
 
   def index
     @query = params[:q].to_s.strip
+    @intent = IntentQueryParser.parse(@query)
     @sort = params[:sort].presence || (@query.present? ? "relevance" : "featured")
     @active_only = params[:active_only] == "1"
     @with_rails_alt = params[:with_rails_alt] == "1"
@@ -32,7 +33,7 @@ class GemsController < ApplicationController
     ).call
 
     @live_gems = if @query.present? && !@with_rails_alt
-      RubygemsSyncService.search_live(@query, exclude_names: @ruby_gems.map(&:name), limit: 12, sort: @sort)
+      RubygemsSyncService.search_live(@query, exclude_names: @ruby_gems.map(&:name), limit: 18, sort: @sort)
     else
       []
     end

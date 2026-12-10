@@ -81,6 +81,8 @@ class RubygemsSyncServiceTest < ActiveSupport::TestCase
       .to_return(status: 404, body: "Not found")
     stub_request(:get, "https://rubygems.org/api/v1/search.json?query=pagination")
       .to_return(status: 200, body: api_payload.to_json)
+    stub_request(:get, %r{https://rubygems\.org/api/v1/search\.json\?query=(pagy|kaminari|will_paginate)})
+      .to_return(status: 200, body: [].to_json)
 
     results = RubygemsSyncService.search_live("pagination", exclude_names: [ "bullet" ])
     assert_equal [ "pagy" ], results.map { |g| g[:name] }

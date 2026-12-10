@@ -30,63 +30,65 @@ class RubygemsSyncService
     Result.new(success?: false, error: "Failed to reach RubyGems.org: #{e.message}")
   end
 
-  def self.search_live(raw_query, exclude_names: [], limit: 12, sort: "featured")
+  def self.search_live(raw_query, exclude_names: [], limit: 15, sort: "featured")
     query = raw_query.to_s.strip.squeeze(" ")
     return [] if query.length < 2
 
+    intent = IntentQueryParser.parse(query)
     excluded = exclude_names.map { |n| n.to_s.downcase }
-    cache_key = "rubygems_live_search/v2/#{query.downcase}"
+    cache_key = "rubygems_live_search/v3/#{query.downcase}"
 
     results = Rails.cache.read(cache_key)
 
     if results.nil?
-      results = fetch_live_search_results(query)
+      results = fetch_live_search_results(intent)
       # Only cache non-empty successful responses so transient timeouts never stick
       Rails.cache.write(cache_key, results, expires_in: 10.minutes) if results.any?
     end
 
     filtered = results.reject { |item| excluded.include?(item[:name].to_s.downcase) }
-    sort_live_results(filtered, query, sort).first(limit)
+    sort_live_results(filtered, intent, sort).first(limit)
   rescue StandardError => e
     Rails.logger.warn("[RubygemsSyncService.search_live] #{e.class}: #{e.message}")
     []
   end
 
-  def self.fetch_live_search_results(query)
-    exact_thread = if query.match?(/\A[a-z0-9_.\-]+\z/i)
-      Thread.new { fetch_metadata(query) }
+  def self.fetch_live_search_results(intent)
+    threads = []
+
+    # Direct exact-gem lookup if raw query (or single core token) looks like a gem identifier
+    exact_candidates = []
+    exact_candidates << intent.raw_query if intent.raw_query.match?(/\A[a-z0-9_.\-]+\z/i)
+    if intent.core_tokens.size == 1 && intent.core_tokens.first.match?(/\A[a-z0-9_.\-]+\z/i)
+      exact_candidates << intent.core_tokens.first
+    end
+    exact_candidates.uniq(&:downcase).each do |candidate|
+      threads << Thread.new { [ :exact, fetch_metadata(candidate) ] }
     end
 
-    search_items = query_search_endpoint(query)
+    # Parallel search.json queries for parsed intent keywords and synonyms
+    intent.search_queries.each do |sq|
+      threads << Thread.new { [ :search, query_search_endpoint(sq) ] }
+    end
 
-    # For multi-word queries that return very few hits, broaden to longest meaningful token
-    if search_items.size < 3 && query.include?(" ")
-      keywords = query.split(/\s+/).map { |w| w.gsub(/[^a-z0-9_.\-]/i, "") }.select { |w| w.length >= 4 }
-      primary_kw = keywords.max_by(&:length)
-      if primary_kw.present? && primary_kw.downcase != query.downcase
-        extra = query_search_endpoint(primary_kw)
-        seen = search_items.to_h { |item| [ item[:name].to_s.downcase, true ] }
-        extra.each do |item|
+    by_name = {}
+
+    threads.each do |t|
+      kind, payload = t.value
+      if kind == :exact
+        next unless payload.success?
+
+        item = payload.data
+        by_name[item[:name].to_s.downcase] ||= item
+      else
+        Array(payload).each do |item|
           key = item[:name].to_s.downcase
-          next if seen[key]
-
-          seen[key] = true
-          search_items << item
+          by_name[key] ||= item
         end
       end
     end
 
-    if exact_thread
-      exact_result = exact_thread.value
-      if exact_result.success?
-        exact_item = exact_result.data
-        unless search_items.any? { |i| i[:name].to_s.casecmp?(exact_item[:name].to_s) }
-          search_items.unshift(exact_item)
-        end
-      end
-    end
-
-    search_items
+    by_name.values
   end
 
   def self.query_search_endpoint(query)
@@ -95,26 +97,47 @@ class RubygemsSyncService
     return [] unless response.is_a?(Net::HTTPSuccess)
 
     payload = JSON.parse(response.body)
-    Array(payload).first(30).map { |item| extract_metadata(item["name"], item) }
+    Array(payload).first(25).map { |item| extract_metadata(item["name"], item) }
   rescue StandardError => e
     Rails.logger.warn("[RubygemsSyncService.query_search_endpoint] #{query}: #{e.class}: #{e.message}")
     []
   end
 
-  def self.sort_live_results(items, query, sort)
-    q_down = query.downcase
+  def self.sort_live_results(items, intent, sort)
     case sort.to_s
     when "recent"
       items.sort_by { |g| [ g[:last_release_at]&.to_i || 0, g[:downloads_count].to_i ] }.reverse
     when "downloads"
       items.sort_by { |g| g[:downloads_count].to_i }.reverse
     else
-      items.sort_by do |g|
-        name_down = g[:name].to_s.downcase
-        exact = name_down == q_down ? 2 : (name_down.start_with?(q_down) ? 1 : 0)
-        [ exact, g[:downloads_count].to_i ]
-      end.reverse
+      items.sort_by { |g| relevance_score_for(g, intent) }.reverse
     end
+  end
+
+  def self.relevance_score_for(gem_hash, intent)
+    name_down = gem_hash[:name].to_s.downcase
+    summary_down = gem_hash[:summary].to_s.downcase
+    raw_down = intent.raw_query.downcase
+
+    score = 0.0
+    score += 2000 if name_down == raw_down
+    score += 450 if !intent.natural_language? && name_down.start_with?(raw_down)
+
+    intent.core_tokens.each do |tok|
+      score += 600 if intent.core_tokens.size == 1 && name_down == tok
+      score += 220 if name_down.include?(tok)
+      score += 95 if summary_down.include?(tok)
+    end
+
+    intent.expanded_tokens.each do |syn|
+      score += 220 if name_down == syn
+      score += 90 if name_down.include?(syn)
+      score += 40 if summary_down.include?(syn)
+    end
+
+    downloads = gem_hash[:downloads_count].to_i
+    score += Math.log10(downloads + 1) * 45
+    score
   end
 
   def self.perform_get(uri)
