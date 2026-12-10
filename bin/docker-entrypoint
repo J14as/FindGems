@@ -3,7 +3,18 @@
 # If running the rails server then create or migrate existing database
 if [ "${@: -2:1}" == "./bin/rails" ] && [ "${@: -1:1}" == "server" ]; then
   ./bin/rails db:prepare
-  ./bin/rails runner 'load Rails.root.join("db/seeds.rb") if Category.count < 8'
+  ./bin/rails runner '
+    {
+      "solid_cache_entries" => "db/cache_schema.rb",
+      "solid_queue_jobs" => "db/queue_schema.rb",
+      "solid_cable_messages" => "db/cable_schema.rb"
+    }.each do |table_name, schema_path|
+      unless ActiveRecord::Base.connection.table_exists?(table_name)
+        load Rails.root.join(schema_path)
+      end
+    end
+    load Rails.root.join("db/seeds.rb") if Category.count < 8
+  '
 fi
 
 exec "${@}"

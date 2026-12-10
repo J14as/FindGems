@@ -122,4 +122,24 @@ class RubygemsSyncServiceTest < ActiveSupport::TestCase
     assert_equal [], RubygemsSyncService.search_live("transient_gem")
     assert_equal [ "transient_gem" ], RubygemsSyncService.search_live("transient_gem").map { |g| g[:name] }
   end
+
+  test "search_live still returns live results even if Rails.cache raises an error" do
+    stub_request(:get, "https://rubygems.org/api/v1/gems/pretty_irb.json")
+      .to_return(status: 200, body: { name: "pretty_irb", version: "0.1.4", downloads: 1384 }.to_json)
+    stub_request(:get, "https://rubygems.org/api/v1/search.json?query=pretty_irb")
+      .to_return(status: 200, body: [].to_json)
+
+    broken_cache = Object.new
+    def broken_cache.read(_key); raise ActiveRecord::StatementInvalid, "PG::UndefinedTable: solid_cache_entries"; end
+    def broken_cache.write(_key, _val, **_opts); raise ActiveRecord::StatementInvalid, "PG::UndefinedTable: solid_cache_entries"; end
+
+    original_cache = Rails.cache
+    Rails.cache = broken_cache
+    begin
+      results = RubygemsSyncService.search_live("pretty_irb")
+      assert_equal [ "pretty_irb" ], results.map { |g| g[:name] }
+    ensure
+      Rails.cache = original_cache
+    end
+  end
 end

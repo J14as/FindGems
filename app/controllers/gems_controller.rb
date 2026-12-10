@@ -45,7 +45,11 @@ class GemsController < ApplicationController
 
     if @ruby_gem
       if @ruby_gem.updated_at < 6.hours.ago
-        SyncGemMetadataJob.perform_later(@ruby_gem.id)
+        begin
+          SyncGemMetadataJob.perform_later(@ruby_gem.id)
+        rescue StandardError => e
+          Rails.logger.warn("[GemsController#show] Could not enqueue SyncGemMetadataJob: #{e.message}")
+        end
       end
 
       @related_gems = RubyGem.includes(:category, :feature_tags)
@@ -58,9 +62,7 @@ class GemsController < ApplicationController
         render partial: "gems/drawer", locals: { ruby_gem: @ruby_gem, related_gems: @related_gems }
       end
     else
-      result = Rails.cache.fetch("rubygems_live_gem/#{params[:slug].downcase}", expires_in: 5.minutes) do
-        RubygemsSyncService.fetch_metadata(params[:slug])
-      end
+      result = RubygemsSyncService.fetch_metadata_cached(params[:slug])
       raise ActiveRecord::RecordNotFound, "Gem not found" unless result.success?
 
       @live_gem = result.data
@@ -117,9 +119,7 @@ class GemsController < ApplicationController
       }
     end
 
-    result = Rails.cache.fetch("rubygems_live_gem/#{name.downcase}", expires_in: 5.minutes) do
-      RubygemsSyncService.fetch_metadata(name)
-    end
+    result = RubygemsSyncService.fetch_metadata_cached(name)
     return nil unless result.success?
 
     live = result.data

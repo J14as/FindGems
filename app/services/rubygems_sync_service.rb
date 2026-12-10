@@ -30,6 +30,17 @@ class RubygemsSyncService
     Result.new(success?: false, error: "Failed to reach RubyGems.org: #{e.message}")
   end
 
+  def self.fetch_metadata_cached(gem_name)
+    name = gem_name.to_s.strip
+    cache_key = "rubygems_live_gem/v2/#{name.downcase}"
+    cached = safe_cache_read(cache_key)
+    return cached if cached&.success?
+
+    result = fetch_metadata(name)
+    safe_cache_write(cache_key, result, expires_in: 5.minutes) if result.success?
+    result
+  end
+
   def self.search_live(raw_query, exclude_names: [], limit: 15, sort: "featured")
     query = raw_query.to_s.strip.squeeze(" ")
     return [] if query.length < 2
@@ -38,12 +49,12 @@ class RubygemsSyncService
     excluded = exclude_names.map { |n| n.to_s.downcase }
     cache_key = "rubygems_live_search/v3/#{query.downcase}"
 
-    results = Rails.cache.read(cache_key)
+    results = safe_cache_read(cache_key)
 
     if results.nil?
       results = fetch_live_search_results(intent)
       # Only cache non-empty successful responses so transient timeouts never stick
-      Rails.cache.write(cache_key, results, expires_in: 10.minutes) if results.any?
+      safe_cache_write(cache_key, results, expires_in: 10.minutes) if results.any?
     end
 
     filtered = results.reject { |item| excluded.include?(item[:name].to_s.downcase) }
@@ -51,6 +62,20 @@ class RubygemsSyncService
   rescue StandardError => e
     Rails.logger.warn("[RubygemsSyncService.search_live] #{e.class}: #{e.message}")
     []
+  end
+
+  def self.safe_cache_read(key)
+    Rails.cache.read(key)
+  rescue StandardError => e
+    Rails.logger.warn("[RubygemsSyncService.safe_cache_read] #{e.class}: #{e.message}")
+    nil
+  end
+
+  def self.safe_cache_write(key, value, expires_in:)
+    Rails.cache.write(key, value, expires_in: expires_in)
+  rescue StandardError => e
+    Rails.logger.warn("[RubygemsSyncService.safe_cache_write] #{e.class}: #{e.message}")
+    false
   end
 
   def self.fetch_live_search_results(intent)
