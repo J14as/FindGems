@@ -8,8 +8,9 @@ export default class extends Controller {
     this.themeKey = "find_gems_theme"
     this.modeKey = "find_gems_mode"
 
-    const theme = localStorage.getItem(this.themeKey) || "clay"
-    const mode = localStorage.getItem(this.modeKey) || "light"
+    const params = new URLSearchParams(window.location.search)
+    const theme = params.get("theme") || localStorage.getItem(this.themeKey) || "clay"
+    const mode = params.get("mode") || localStorage.getItem(this.modeKey) || "light"
     this.apply(theme, mode)
 
     this.onOutsideClick = (event) => {

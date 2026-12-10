@@ -12,8 +12,9 @@
     <script>
       (function () {
         try {
-          var t = localStorage.getItem("find_gems_theme") || "clay";
-          var m = localStorage.getItem("find_gems_mode") || "light";
+          var params = new URLSearchParams(window.location.search);
+          var t = params.get("theme") || localStorage.getItem("find_gems_theme") || "clay";
+          var m = params.get("mode") || localStorage.getItem("find_gems_mode") || "light";
           document.documentElement.dataset.theme = t;
           document.documentElement.dataset.mode = m;
         } catch (e) {}
